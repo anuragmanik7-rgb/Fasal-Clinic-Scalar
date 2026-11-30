@@ -322,6 +322,44 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     </button>
   );
 
+  // the question box (for Wispr Flow dictation or typing): under the big mic on the first screen,
+  // in the side column once a conversation has started
+  const boxUnderMic = empty && !noVoice;
+  const typeForm = (
+    <form
+      className={boxUnderMic ? "w-full max-w-md text-left" : undefined}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const s = typed.trim();
+        if (!s || thinking) return;
+        unlockAudio();
+        setTyped("");
+        void ask(s);
+      }}
+    >
+      <label htmlFor="ask-text" className="t-label mb-2 block">
+        {t("voice_type_label")}
+      </label>
+      <div className="flex gap-2">
+        <input
+          id="ask-text"
+          type="text"
+          lang={lang}
+          enterKeyHint="send"
+          autoComplete="off"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          placeholder={t("voice_type_placeholder")}
+          className="field min-w-0 flex-1"
+        />
+        <button type="submit" className="btn btn-line shrink-0 px-4" disabled={!typed.trim() || thinking}>
+          <Send className="size-5" aria-hidden="true" />
+          <span>{t("voice_send")}</span>
+        </button>
+      </div>
+    </form>
+  );
+
   return (
     <section aria-labelledby="sec-ask" className="grid grid-cols-1 gap-x-10 gap-y-8 pt-6 lg:grid-cols-12 lg:pt-10">
       <div className="min-w-0 lg:col-span-7">
@@ -351,6 +389,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
                 {interim}
               </p>
             )}
+            <div className="mt-4 flex w-full justify-center">{typeForm}</div>
           </div>
         )}
 
@@ -431,37 +470,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
             </div>
           </fieldset>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const s = typed.trim();
-              if (!s || thinking) return;
-              unlockAudio();
-              setTyped("");
-              void ask(s);
-            }}
-          >
-            <label htmlFor="ask-text" className="t-label mb-2 block">
-              {t("voice_type_label")}
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="ask-text"
-                type="text"
-                lang={lang}
-                enterKeyHint="send"
-                autoComplete="off"
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                placeholder={t("voice_type_placeholder")}
-                className="field min-w-0 flex-1"
-              />
-              <button type="submit" className="btn btn-line shrink-0 px-4" disabled={!typed.trim() || thinking}>
-                <Send className="size-5" aria-hidden="true" />
-                <span>{t("voice_send")}</span>
-              </button>
-            </div>
-          </form>
+          {!boxUnderMic && typeForm}
 
           {!empty && (
             <button type="button" className="btn btn-quiet self-start" onClick={restart}>
