@@ -406,7 +406,7 @@ def run_vision(state: dict[str, Any]) -> dict[str, Any]:
     # When EfficientNet is uncertain (mango, random crops, etc.), we need
     # a model that can actually SEE the image. Priority:
     #   1. Ollama LLaVA (local, free, sees images, no rate limits)
-    #   2. OpenAI Vision (cloud, gpt-4.1-nano)
+    #   2. OpenAI Vision (cloud, gpt-4o-mini)
     #   3. Ollama text (can't see images, uses user description + top3 guesses)
     #
     vision_fallback_result = None

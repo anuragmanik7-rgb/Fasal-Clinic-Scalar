@@ -6,7 +6,7 @@ Replit work is limited to: import, secrets, startup, publishing and verification
 ## What this is
 - FastAPI app `web/server.py`: the React page at `/` (prebuilt in `web/static/index.html`, no Node build needed), the API at `/api`, the classic Gradio UI at `/classic`.
 - Crop-disease model: `models/checkpoints/vit_crop_disease/` (ViT, 54 classes). The weights are two fp16 shards in the repo (`model-0000{1,2}-of-00002.safetensors` + `model.safetensors.index.json`, each under 95 MB, no Git LFS); the loader converts them to fp32. Tested: same top-1 answer as the original fp32 model on 49/49 test images. Do not delete or "fix" them.
-- AI: OpenAI `gpt-4.1-nano` (advice, follow-ups, photo fallback) and `gpt-4o-mini-transcribe` (voice notes). Weather (Open-Meteo) and mandi prices (CEDA) need no key.
+- AI: OpenAI `gpt-4o-mini` (advice, follow-ups, photo fallback) and `gpt-4o-mini-transcribe` (voice notes). Weather (Open-Meteo) and mandi prices (CEDA) need no key.
 
 ## Run
 - Run button: installs once via `scripts/replit_build.sh` (CPU-only torch, then `requirements-local.txt`; it never uses `requirements.txt`, which pulls CUDA torch), then serves on port 8000.
@@ -17,7 +17,7 @@ Replit work is limited to: import, secrets, startup, publishing and verification
 | Key | Value |
 | --- | --- |
 | `OPENAI_API_KEY` | **required**: owner's OpenAI key. Without it the app still diagnoses photos with its own model but gives no AI advice and no voice input |
-| `OPENAI_MODEL` | optional; default `gpt-4.1-nano` |
+| `OPENAI_MODEL` | optional; default `gpt-4o-mini` |
 | `OPENAI_TRANSCRIBE_MODEL` | optional; default `gpt-4o-mini-transcribe` |
 | `NVIDIA_API_KEY`, `NVIDIA_API_KEY_2`, `NVIDIA_API_KEY_3` | optional: if set, NVIDIA's API is tried before OpenAI |
 | `OPENWEATHER_API_KEY` | optional; Open-Meteo works without a key |

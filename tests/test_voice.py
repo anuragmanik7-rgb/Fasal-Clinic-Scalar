@@ -42,7 +42,7 @@ def no_llm(monkeypatch):
 
 
 def use_llm(monkeypatch, fake):
-    """Turn the LLM on with `fake(prompt) -> str` standing in for gpt-4.1-nano."""
+    """Turn the LLM on with `fake(prompt) -> str` standing in for gpt-4o-mini."""
     calls = []
 
     def openai_generate(prompt, image=None):

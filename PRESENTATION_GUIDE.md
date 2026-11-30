@@ -132,7 +132,7 @@
 
 ### 3-Level AI Redundancy (Never Fails)
 ```
-NVIDIA (3 keys) → OpenAI (gpt-4.1-nano, paid per use) → Ollama (local, unlimited)
+NVIDIA (3 keys) → OpenAI (gpt-4o-mini, paid per use) → Ollama (local, unlimited)
 ```
 **Total API budget: 3,000+ NVIDIA calls/day + unlimited local fallback**
 
@@ -275,7 +275,7 @@ Each button is translated in all 10 languages.
 | **GPU** | NVIDIA GeForce RTX 4060 (CUDA 12.x) |
 | **Cloud Vision AI** | NVIDIA Llama 3.2 90B Vision Instruct |
 | **Cloud Treatment AI** | NVIDIA Llama 3.3 70B Instruct |
-| **Backup LLM** | OpenAI gpt-4.1-nano |
+| **Backup LLM** | OpenAI gpt-4o-mini |
 | **Local LLM** | Ollama + Llama 3.2 3B |
 | **Knowledge Base** | ChromaDB + Sentence Transformers (RAG) |
 | **Weather API** | OpenWeatherMap |

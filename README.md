@@ -44,7 +44,7 @@ described in [`docs/VOICE_API.md`](docs/VOICE_API.md).
 | 🎙️ **Voice-first** | One mic: speak a question, hear the answer; remembers crop and district; asks back when something is missing |
 | 🗣️ **Speech to text** | OpenAI `gpt-4o-mini-transcribe`; without a key, the browser's own speech recognition |
 | 🔬 **Crop-disease model** | ViT, 54 classes, runs locally on CPU (bundled, no API cost) |
-| 🧠 **OpenAI fallback (gpt-4.1-nano)** | Understands questions, words answers, reads photos of crops outside the model |
+| 🧠 **OpenAI fallback (gpt-4o-mini)** | Understands questions, words answers, reads photos of crops outside the model |
 | 💰 **Sell or wait** | Live mandi prices (CEDA–AGMARKNET) vs MSP and the 2-year seasonal range, better nearby mandi |
 | 🌦️ **Weather & water** | 7-day forecast, rain vs normal, crop disease-risk alerts, FAO-56 irrigation calculation |
 | 🧾 **Crop-loss record** | Photo, GPS and PDF for PMFBY insurance claims |

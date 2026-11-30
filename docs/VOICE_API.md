@@ -60,7 +60,7 @@ Response:
 - `audio`: TTS of `reply` (gTTS, same voices as today; Chhattisgarhi uses the Hindi voice). `null` if TTS failed.
 - `ai`: whether an LLM was used for understanding/wording (false = keyword rules + templates).
 - Works with no keys: keyword intent rules (hi, mr, hne, en at least) + reply templates. With `OPENAI_API_KEY`,
-  intent/slots come from `gpt-4.1-nano` (JSON) and the reply is worded by it from the structured facts
+  intent/slots come from `gpt-4o-mini` (JSON) and the reply is worded by it from the structured facts
   (never inventing numbers; banned-pesticide rule still applies).
 
 ## Ownership while building (parallel work, don't edit others' files)

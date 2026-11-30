@@ -33,7 +33,7 @@
 | EfficientNet-B4 | Local (GPU) | Primary crop disease classifier | 19M |
 | NVIDIA Llama 3.2 90B Vision | Cloud API | Vision fallback for unknown crops | 90B |
 | NVIDIA Llama 3.3 70B | Cloud API | Treatment advice generation | 70B |
-| OpenAI gpt-4.1-nano | Cloud API | Secondary LLM + vision fallback | - |
+| OpenAI gpt-4o-mini | Cloud API | Secondary LLM + vision fallback | - |
 | Ollama Llama 3.2 3B | Local (GPU) | Offline LLM fallback | 3B |
 | ChromaDB + all-MiniLM-L6-v2 | Local | RAG knowledge retrieval | 22M |
 | gTTS | Cloud | Text-to-speech in 10 languages | - |
@@ -151,7 +151,7 @@ Endosulfan, Monocrotophos, Methyl Parathion, Phorate, Aldrin, Chlordane, DDT, an
 Request ──► NVIDIA Key 1 ──► NVIDIA Key 2 ──► NVIDIA Key 3
                 │ (fail)          │ (fail)          │ (fail)
                 ▼                 ▼                 ▼
-            OpenAI (gpt-4.1-nano, paid per use)
+            OpenAI (gpt-4o-mini, paid per use)
                 │ (fail)
                 ▼                                   
             Ollama (Local, Zero Rate Limits)

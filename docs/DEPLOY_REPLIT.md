@@ -36,7 +36,7 @@ Replit's docs say production secrets live there and don't promise that the works
 | Secret | Needed | What for |
 |---|---|---|
 | `OPENAI_API_KEY` | yes | AI advice and speech-to-text (`/api/transcribe`) |
-| `OPENAI_MODEL` | no | default `gpt-4.1-nano` |
+| `OPENAI_MODEL` | no | default `gpt-4o-mini` |
 | `OPENAI_TRANSCRIBE_MODEL` | no | default `gpt-4o-mini-transcribe` |
 | `NVIDIA_API_KEY` (`_2`, `_3`) | no | NVIDIA fallback models |
 | `OPENWEATHER_API_KEY` | no | optional; weather uses Open-Meteo without a key |

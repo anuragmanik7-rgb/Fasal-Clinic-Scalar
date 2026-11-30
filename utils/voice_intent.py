@@ -2,7 +2,7 @@
 Voice front door, step 1: what did the farmer ask? (docs/VOICE_API.md, POST /api/voice)
 
 understand() turns one transcript into an intent and slots (crop, state, district, problem):
-- With an LLM: one call (gpt-4.1-nano first, via utils.genai_handler.generate_text) for strict
+- With an LLM: one call (gpt-4o-mini first, via utils.genai_handler.generate_text) for strict
   JSON, validated against the app's crop keys and utils/locations.py, repaired from the rules
   where it left a slot out. Any failure falls back to the rules.
 - Without: keyword rules for Hindi (Devanagari and romanised Hinglish), Marathi, Chhattisgarhi

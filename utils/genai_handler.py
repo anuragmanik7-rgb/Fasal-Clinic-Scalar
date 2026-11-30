@@ -4,7 +4,7 @@ Priority: NVIDIA API (free) → OpenAI → Local Ollama
 
 Backends:
 1. NVIDIA API (build.nvidia.com) — FREE, 1000 calls/day, powerful 70B+ models
-2. OpenAI (gpt-4.1-nano by default, OPENAI_MODEL to change) — paid, cheap, text + vision
+2. OpenAI (gpt-4o-mini by default, OPENAI_MODEL to change) — paid, cheap, text + vision
 3. Ollama (local) — Zero rate limits, runs on GPU, good fallback
 """
 from __future__ import annotations
@@ -115,10 +115,10 @@ def _nvidia_generate(prompt: str, image=None, model: str = None, task: str = "ge
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# OpenAI (SECONDARY — paid per use; gpt-4.1-nano reads images too)
+# OpenAI (SECONDARY — paid per use; gpt-4o-mini reads images too)
 # ═════════════════════════════════════════════════════════════════════════════
 _OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-_OPENAI_MODEL = os.getenv("OPENAI_MODEL", "").strip() or "gpt-4.1-nano"
+_OPENAI_MODEL = os.getenv("OPENAI_MODEL", "").strip() or "gpt-4o-mini"
 _OPENAI_BASE_URL = "https://api.openai.com/v1/chat/completions"
 _OPENAI_COOLDOWN_UNTIL = 0
 
@@ -231,7 +231,7 @@ def _generate(prompt: str, image=None, task: str = "general") -> str:
 
 
 def generate_text(prompt: str) -> str:
-    """One short text completion (voice intent JSON, spoken replies): OpenAI first (gpt-4.1-nano is
+    """One short text completion (voice intent JSON, spoken replies): OpenAI first (gpt-4o-mini is
     fast, cheap and good at JSON), then NVIDIA, then Ollama. Returns "" on failure."""
     result = _openai_generate(prompt)  # "" without a key
     if result:
