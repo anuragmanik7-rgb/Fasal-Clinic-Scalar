@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Fasal Clinic</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231E2A5A'/%3E%3Cpath d='M16 26V13M16 17c-4 0-7-3-7-7 4 0 7 3 7 7zm0 0c4 0 7-3 7-7-4 0-7 3-7 7z' fill='none' stroke='%23F2B71F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <script>
+      // Anek, all nine script families on the wdth and wght axes (Google Fonts). Added from script so the
+      // single-file bundler (html-inline) does not try to inline remote links.
+      (function () {
+        var fams = ["Latin", "Devanagari", "Bangla", "Gurmukhi", "Gujarati", "Odia", "Kannada", "Telugu", "Tamil"];
+        var href = "https://fonts.googleapis.com/css2?" +
+          fams.map(function (f) { return "family=Anek+" + f + ":wdth,wght@75..125,100..800"; }).join("&") + "&display=swap";
+        var add = function (rel, url, cors) {
+          var l = document.createElement("link");
+          l.rel = rel; l.href = url; if (cors) l.crossOrigin = "anonymous";
+          document.head.appendChild(l);
+        };
+        add("preconnect", "https://fonts.googleapis.com");
+        add("preconnect", "https://fonts.gstatic.com", true);
+        add("stylesheet", href);
+      })();
+    </script>
+    <script>
+      // Theme and language before first paint (the farm figure reads data-theme on <html>).
+      (function () {
+        var d = document.documentElement, theme = null, lang = null;
+        try { theme = localStorage.getItem("agribloom.theme"); lang = localStorage.getItem("agribloom.lang"); } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        d.setAttribute("data-theme", theme);
+        if (lang) d.setAttribute("lang", lang);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,226 @@
+/* Fasal Clinic tokens for the anatomy kit (farm diorama): neel ink on rice paper, haldi as the lit accent.
+   Light ships; dark follows html[data-theme="dark"] or the figure's own data-theme. */
+.iso.farm {
+  --anatomy-page: #ecefe6;
+  --anatomy-card: #f7f8f3;
+  --anatomy-paper: #f7f8f3;
+  --anatomy-face: #ffffff;
+  --anatomy-top: #fdfdfb;
+  --anatomy-shade-0: #d3d8c9;
+  --anatomy-shade-1: #dde1d4;
+  --anatomy-shade-2: #e6e9df;
+  --anatomy-shade-3: #eff1e9;
+  --anatomy-lit-top: #fff0c4;
+  --anatomy-lit-shade: #f5df9f;
+  --anatomy-hi: #1e2a5a;
+  --anatomy-mid: #737ca3;
+  --anatomy-lo: #a6adc6;
+  --anatomy-faint: #cbd0de;
+  --anatomy-lit: #9a6500;
+  --anatomy-halo: #5f6b52;
+  --anatomy-halo-opacity: 0.28;
+  --anatomy-dot: #1e2a5a;
+  --anatomy-red: #b23a28;
+  --anatomy-green: #3f7d4c;
+  --farm-haldi: #d99a00;
+  --farm-dhaan: #2e6b3f;
+  --farm-glow: 217, 154, 0;
+  --farm-earth: #e9e3d2;
+  --farm-earth-side-0: #d6ccb4;
+  --farm-earth-side-1: #ddd4be;
+  --farm-earth-side-2: #e3dbc7;
+  --farm-earth-side-3: #e8e1cf;
+  --farm-bund: #e2d9c2;
+  --farm-water: #cfdbe0;
+  --farm-water-edge: #a9bcc6;
+  --farm-road: #e4dccb;
+  --farm-thatch: #e6d6a8;
+  --farm-thatch-side: #d8c48e;
+  --farm-hay: #eedfa8;
+  --farm-canopy-top: #b9d3a8;
+  --farm-canopy-0: #8fb27e;
+  --farm-canopy-1: #9cbc8b;
+  --farm-canopy-2: #a9c698;
+  --farm-canopy-3: #b4cea4;
+  --farm-door: #c9a77d;
+  --farm-window: #dfe6ea;
+  --farm-tank: #3a3f52;
+  --farm-awning: #f2dfa6;
+  --farm-mouth: #3b4566;
+  --farm-tomato: #c8452f;
+  --farm-onion: #b0607a;
+  --farm-chilli: #3f7d4c;
+}
+.iso.farm[data-theme="dark"] {
+  --anatomy-page: #0f1530;
+  --anatomy-card: #161d3d;
+  --anatomy-paper: #161d3d;
+  --anatomy-face: #1d2550;
+  --anatomy-top: #202a56;
+  --anatomy-shade-0: #121836;
+  --anatomy-shade-1: #151c3e;
+  --anatomy-shade-2: #182046;
+  --anatomy-shade-3: #1b244c;
+  --anatomy-lit-top: #4a3f1c;
+  --anatomy-lit-shade: #3a3220;
+  --anatomy-hi: #e4e8f6;
+  --anatomy-mid: #8a93c0;
+  --anatomy-lo: #4d5789;
+  --anatomy-faint: #2f3866;
+  --anatomy-lit: #f2b71f;
+  --anatomy-halo: #04071a;
+  --anatomy-halo-opacity: 0.85;
+  --anatomy-dot: #e4e8f6;
+  --anatomy-red: #ee7b63;
+  --anatomy-green: #6cc08a;
+  --farm-haldi: #f2b71f;
+  --farm-dhaan: #6cc08a;
+  --farm-glow: 242, 183, 31;
+  --farm-earth: #1f2747;
+  --farm-earth-side-0: #151b36;
+  --farm-earth-side-1: #181f3d;
+  --farm-earth-side-2: #1b2343;
+  --farm-earth-side-3: #1e2649;
+  --farm-bund: #262f55;
+  --farm-water: #1b3150;
+  --farm-water-edge: #2c4a70;
+  --farm-road: #242b4c;
+  --farm-thatch: #4a4430;
+  --farm-thatch-side: #3b3627;
+  --farm-hay: #4f4831;
+  --farm-canopy-top: #2f5a3f;
+  --farm-canopy-0: #1f3d2b;
+  --farm-canopy-1: #244632;
+  --farm-canopy-2: #294f38;
+  --farm-canopy-3: #2d553c;
+  --farm-door: #5a4630;
+  --farm-window: #26305a;
+  --farm-tank: #0b0e1f;
+  --farm-awning: #4a4024;
+  --farm-mouth: #070a19;
+  --farm-tomato: #e0674f;
+  --farm-onion: #cf86a0;
+  --farm-chilli: #6cc08a;
+}
+
+/* Terrain */
+.farm .earth > .iso-top { fill: var(--farm-earth); }
+.farm .earth > .iso-shade[data-shade="0"] { fill: var(--farm-earth-side-0); }
+.farm .earth > .iso-shade[data-shade="1"] { fill: var(--farm-earth-side-1); }
+.farm .earth > .iso-shade[data-shade="2"] { fill: var(--farm-earth-side-2); }
+.farm .earth > .iso-shade[data-shade="3"] { fill: var(--farm-earth-side-3); }
+.farm .road > .iso-fill, .farm .road > .iso-top { fill: var(--farm-road); }
+.farm .bund > .iso-top { fill: var(--farm-bund); }
+.farm .bund > .iso-fill { fill: var(--farm-bund); }
+.farm .water > .iso-fill { fill: var(--farm-water); }
+.farm .water > .iso-edge { stroke: var(--farm-water-edge); }
+.farm .flow { opacity: 0; transition: opacity 600ms ease; }
+.farm .flow[data-on] { opacity: 1; }
+.farm .flow .iso-line { stroke: var(--farm-water-edge); stroke-width: 1.1; }
+.farm .grass .iso-line, .farm .paddy .iso-line { stroke: var(--anatomy-green); }
+.farm .grass { opacity: 0.6; }
+
+/* Buildings */
+.farm .thatch > .iso-top, .farm .thatch > .iso-fill { fill: var(--farm-thatch); }
+.farm .thatch > .iso-shade { fill: var(--farm-thatch-side); }
+.farm .hay > .iso-top, .farm .hay > .iso-fill { fill: var(--farm-hay); }
+.farm .hay > .iso-shade { fill: var(--farm-thatch-side); }
+.farm .door { fill: var(--farm-door); stroke: var(--anatomy-mid); stroke-width: var(--anatomy-weight); vector-effect: non-scaling-stroke; }
+.farm .window { fill: var(--farm-window); stroke: var(--anatomy-mid); stroke-width: var(--anatomy-weight); vector-effect: non-scaling-stroke; transition: fill 500ms ease; }
+.farm .office-windows[data-on] .window { fill: var(--farm-haldi); }
+.farm .tank > .iso-top, .farm .tank > .iso-fill, .farm .tank > .iso-shade { fill: var(--farm-tank); }
+.farm .bulb[data-on] .iso-top, .farm .bulb[data-on] .iso-shade, .farm .bulb[data-on] .iso-fill { fill: var(--farm-haldi); }
+.farm .awning > .iso-top, .farm .awning > .iso-fill { fill: var(--farm-awning); }
+.farm .awning-band { fill: var(--farm-haldi); opacity: 0.55; mix-blend-mode: multiply; pointer-events: none; }
+.farm .produce[data-kind="tomato"] circle { fill: var(--farm-tomato); opacity: 1; }
+.farm .produce[data-kind="onion"] circle { fill: var(--farm-onion); opacity: 1; }
+.farm .produce[data-kind="chilli"] circle { fill: var(--farm-chilli); opacity: 1; }
+.farm .beam-hub { fill: var(--anatomy-hi); }
+.farm .pan { fill: var(--anatomy-face); }
+.farm .canopy .iso-top, .farm .canopy .iso-fill { fill: var(--farm-canopy-top); }
+.farm .canopy .iso-shade[data-shade="0"] { fill: var(--farm-canopy-0); stroke: var(--farm-canopy-0); }
+.farm .canopy .iso-shade[data-shade="1"] { fill: var(--farm-canopy-1); stroke: var(--farm-canopy-1); }
+.farm .canopy .iso-shade[data-shade="2"] { fill: var(--farm-canopy-2); stroke: var(--farm-canopy-2); }
+.farm .canopy .iso-shade[data-shade="3"] { fill: var(--farm-canopy-3); stroke: var(--farm-canopy-3); }
+.farm .canopy .iso-top { stroke: var(--farm-canopy-top); }
+.farm .canopy .iso-edge { stroke: var(--anatomy-green); }
+
+/* Checkpost */
+.farm .stripe-red > .iso-top, .farm .stripe-red > .iso-fill, .farm .stripe-red > .iso-shade { fill: var(--anatomy-red); }
+.farm .signal { fill: var(--anatomy-shade-0); stroke: var(--anatomy-mid); stroke-width: var(--anatomy-weight); vector-effect: non-scaling-stroke; }
+.farm[data-checkpost="stop"] .signal[data-signal="stop"] { fill: var(--anatomy-red); }
+.farm[data-checkpost="go"] .signal[data-signal="go"] { fill: var(--farm-dhaan); }
+.farm .drum[data-banned][data-on] .drum-cap .iso-top,
+.farm .drum[data-banned][data-on] .drum-cap .iso-shade,
+.farm .drum[data-banned][data-on] .drum-cap .iso-fill { fill: var(--anatomy-red); }
+
+/* Village square */
+.farm .horn-mouth { fill: var(--farm-mouth); stroke: var(--anatomy-lo); stroke-width: var(--anatomy-weight); vector-effect: non-scaling-stroke; }
+.farm .sound { fill: none; stroke: var(--farm-haldi); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+.farm .notice-slip { fill: var(--anatomy-face); stroke: var(--anatomy-lit); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.farm .notice-old { fill: var(--anatomy-shade-2); stroke: var(--anatomy-lo); stroke-width: var(--anatomy-weight); vector-effect: non-scaling-stroke; }
+.farm .pin { fill: var(--anatomy-red); }
+.farm .well-water { fill: var(--farm-water); }
+
+/* Lamps: idle, active (haldi), done (dhaan), skipped (faint). */
+.farm [data-lamp] .lamp-head .iso-top, .farm [data-lamp] .lamp-head .iso-shade { transition: fill 300ms ease, stroke 300ms ease; }
+.farm [data-lamp][data-state="active"] .lamp-head .iso-top,
+.farm [data-lamp][data-state="active"] .lamp-head .iso-shade { fill: var(--farm-haldi); stroke: var(--farm-haldi); }
+.farm [data-lamp][data-state="done"] .lamp-head .iso-top,
+.farm [data-lamp][data-state="done"] .lamp-head .iso-shade { fill: var(--farm-dhaan); stroke: var(--farm-dhaan); }
+.farm [data-lamp][data-state="skipped"] .lamp-head { opacity: 0.4; }
+.farm [data-lamp][data-state="alert"] .lamp-head .iso-top,
+.farm [data-lamp][data-state="alert"] .lamp-head .iso-shade { fill: var(--anatomy-red); stroke: var(--anatomy-red); }
+.farm [data-lamp][data-state="alert"] .lamp-head { animation: farm-alert 1.6s ease-in-out infinite; }
+@keyframes farm-alert { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .farm [data-lamp][data-state="alert"] .lamp-head { animation: none; } }
+
+/* Drone */
+.farm .prop-disc { fill: var(--anatomy-shade-1); opacity: 0.5; stroke: var(--anatomy-lo); stroke-width: var(--anatomy-weight); vector-effect: non-scaling-stroke; }
+.farm .drone-shadow { opacity: 0.22; filter: blur(5px); transform: none; }
+.farm .scan-cone { fill: rgba(var(--farm-glow), 0.24); stroke: none; pointer-events: none; }
+.farm .scan-edge { fill: none; stroke: rgba(var(--farm-glow), 0.9); stroke-width: 0.7; vector-effect: non-scaling-stroke; }
+.farm .scan-pool { fill: rgba(var(--farm-glow), 0.32); stroke: var(--farm-haldi); stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.farm .sick .scan-ring { opacity: 0; }
+.farm .sick[data-on] .scan-ring { opacity: 1; }
+.farm .sick .iso-line { stroke: #9a7a2c; }
+.farm .sick-spots circle { fill: #7a4b16; opacity: 0.9; }
+.iso.farm[data-theme="dark"] .sick .iso-line { stroke: #c9a24a; }
+.iso.farm[data-theme="dark"] .sick-spots circle { fill: #e0a35c; }
+
+/* Card around the figure. Tokens follow the page theme (html[data-theme]) with the system as fallback. */
+.farm-card {
+  --fc-bg: #f7f8f3;
+  --fc-rule: #c9cfbf;
+  --fc-ink: #1e2a5a;
+  --fc-soft: #56608c;
+  --fc-focus: #d99a00;
+  position: relative;
+  margin: 0;
+  padding: 44px 18px 42px;
+  background: var(--fc-bg);
+  box-shadow: inset 0 0 0 1px var(--fc-rule);
+  border-radius: 6px;
+  color: var(--fc-ink);
+  overflow: hidden;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .farm-card { --fc-bg: #161d3d; --fc-rule: #2a3360; --fc-ink: #e4e8f6; --fc-soft: #a9b1d6; --fc-focus: #f2b71f; }
+}
+html[data-theme="dark"] .farm-card { --fc-bg: #161d3d; --fc-rule: #2a3360; --fc-ink: #e4e8f6; --fc-soft: #a9b1d6; --fc-focus: #f2b71f; }
+.farm-card .iso.farm { --anatomy-card: var(--fc-bg); --anatomy-paper: var(--fc-bg); background: transparent; }
+.farm-corners, .farm-foot { position: absolute; left: 18px; right: 18px; display: flex; justify-content: space-between; gap: 16px; pointer-events: none; }
+.farm-corners { top: 16px; }
+.farm-foot { bottom: 14px; }
+.farm-corner { font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--fc-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.farm-corner-tl { flex: none; font-variant-numeric: tabular-nums; }
+.farm-corner-tr { text-align: right; min-width: 0; }
+.farm-corner-br { color: var(--fc-ink); font-weight: 600; text-align: right; min-width: 0; font-variant-numeric: tabular-nums; }
+.farm-stage { display: block; outline: none; border-radius: 4px; }
+.farm-stage:focus-visible { box-shadow: 0 0 0 2px var(--fc-bg), 0 0 0 4px var(--fc-focus); }
+.farm-stage .iso-svg { width: 100%; height: auto; overflow: hidden; }
+@media (max-width: 640px) {
+  .farm-card { padding: 40px 6px 40px; }
+  .farm-corners, .farm-foot { left: 12px; right: 12px; }
+  .farm-corner { font-size: 13px; }
+}

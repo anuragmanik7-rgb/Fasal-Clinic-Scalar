@@ -1,0 +1,29 @@
+# Fasal Clinic
+#   docker compose up --build        then open http://localhost:8000
+#
+# Runs with no .env file and no keys: the page, crop-photo diagnosis (own model), weather, water and
+# mandi prices all work; features that need a key say the key is not set.
+# Optional: copy .env.example to .env (next to this file) and fill in keys. Compose reads that .env
+# to fill the ${VAR:-} values below; nothing from .env is baked into the image.
+services:
+  app:
+    build: .
+    image: fasal-clinic:latest
+    ports:
+      - "8000:8000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+      OPENAI_TRANSCRIBE_MODEL: ${OPENAI_TRANSCRIBE_MODEL:-}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      NVIDIA_API_KEY_2: ${NVIDIA_API_KEY_2:-}
+      NVIDIA_API_KEY_3: ${NVIDIA_API_KEY_3:-}
+      OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      AGRIBLOOM_OFFLINE_DEFAULT: ${AGRIBLOOM_OFFLINE_DEFAULT:-false}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/meta', timeout=8)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s

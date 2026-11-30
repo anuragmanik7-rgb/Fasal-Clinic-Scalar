@@ -1,0 +1,600 @@
+// "Ask": the voice-first front door (docs/VOICE_API.md). One big mic: tap, speak in your language, and the answer is
+// spoken back with a small card for the price, the rain or the diagnosis. Each reply's context (crop, place, last
+// question) goes back with the next turn, so a follow-up can be just "and wheat?". Typing always works too.
+import { Camera, MapPin, Mic, RotateCcw, Send, Square, Volume2 } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
+import type { DeviceFix, ResultData, VoiceCard, VoiceContext, VoiceIntent, VoiceReply, VoiceTurn } from "@/lib/api";
+import type { Section } from "@/lib/route";
+import { adviceSteps, isUncertain } from "@/lib/text";
+import { scrollBehavior, useUi } from "@/lib/ui";
+import { cn } from "@/lib/utils";
+import { audioPlayer, sttMode, speakText, stopSpeaking, unlockAudio, useSpeechInput, useVoiceStatus } from "@/lib/voice";
+import { PlaceField } from "./AdviceForm";
+import { RowArrow, Working } from "./marks";
+import { VoiceCardView } from "./VoiceCards";
+
+/** Crops offered as chips when a reply needs one. */
+const VOICE_CROPS = ["rice", "wheat", "maize", "cotton", "soybean", "tomato", "potato", "onion"] as const;
+const EXAMPLES = ["market", "rain", "water", "yellow", "photo", "help"] as const;
+const GOTO_LABEL: Record<string, string> = {
+  check: "nav_check",
+  weather: "slip_weather_link",
+  market: "slip_market_link",
+  loss: "slip_loss_link",
+  help: "voice_open_help",
+};
+const HISTORY_TURNS = 6;
+
+type Where = { crop?: string | null; state?: string | null; district?: string | null };
+type FarmerMsg = { id: number; role: "farmer"; text: string; photoUrl?: string };
+type AssistantMsg = {
+  id: number;
+  role: "assistant";
+  text: string;
+  pending?: "voice" | "check";
+  error?: boolean;
+  audio?: string | null;
+  card?: VoiceCard | null;
+  need?: VoiceReply["need"];
+  goto?: VoiceReply["goto"];
+  intent?: VoiceIntent;
+  where?: Where;
+  /** what the farmer asked, to ask again once a missing crop, place or photo is given */
+  asked?: string;
+};
+type Msg = FarmerMsg | AssistantMsg;
+
+/** The Check crop run, as the Ask screen sees it when it sent a photo there. */
+export interface CheckState {
+  busy: boolean;
+  /** the station working now, in words */
+  stage: string | null;
+  result: ResultData | null;
+  error: string | null;
+  /** counts finished runs (a result or an error) */
+  seq: number;
+}
+
+interface Props {
+  active: boolean;
+  headingRef: Ref<HTMLHeadingElement>;
+  place: { state: string; district: string };
+  onPlace: (state: string, district: string) => void;
+  onFix: (f: DeviceFix) => void;
+  /** px of fixed bars at the bottom of the screen (the phone tab bar), for the mic dock */
+  dockOffset: number;
+  check: CheckState;
+  /** run the existing photo check with this photo and the farmer's words */
+  onCheck: (photo: File, text: string) => void;
+  onOpenCard: (card: VoiceCard, where: Where) => void;
+  onGo: (s: Section) => void;
+}
+
+export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffset, check, onCheck, onOpenCard, onGo }: Props) {
+  const { t, lang, meta, backend } = useUi();
+  const mode = sttMode(useVoiceStatus(backend));
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [interim, setInterim] = useState("");
+  const [thinking, setThinking] = useState(false);
+  const [speaking, setSpeaking] = useState<number | null>(null);
+  const [typed, setTyped] = useState("");
+  const ctxRef = useRef<VoiceContext | null>(null);
+  const idRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const meterRef = useRef<HTMLSpanElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const lastRef = useRef<HTMLLIElement>(null);
+  const askedRef = useRef<HTMLLIElement>(null); // the farmer's latest question
+  const awaitCheck = useRef<{ seq: number; id: number } | null>(null);
+  const msgsRef = useRef(msgs);
+  msgsRef.current = msgs;
+
+  /* ── speaking a reply ─────────────────────────────────────────────── */
+  const listenAgain = useRef<() => void>(() => {});
+  const play = useCallback(
+    (m: AssistantMsg) => {
+      stopSpeaking();
+      setSpeaking(m.id);
+      let ended = false;
+      const finish = (listen: boolean) => {
+        if (ended) return;
+        ended = true;
+        setSpeaking((cur) => (cur === m.id ? null : cur));
+        // the reply asked for a crop or a place: listen for the answer (server speech only, it needs no new tap)
+        if (listen && (m.need === "crop" || m.need === "place") && msgsRef.current.at(-1)?.id === m.id) listenAgain.current();
+      };
+      const done = () => finish(true);
+      const fallback = () => {
+        if (!ended) speakText(m.text, lang, done);
+      };
+      if (m.audio) {
+        const a = audioPlayer();
+        a.onended = done;
+        a.onpause = () => !a.ended && a.currentTime > 0 && finish(false); // stopped by the farmer
+        a.onerror = fallback;
+        a.src = m.audio;
+        a.play().catch(fallback);
+      } else speakText(m.text, lang, done);
+    },
+    [lang],
+  );
+  const silence = () => {
+    stopSpeaking();
+    setSpeaking(null);
+  };
+
+  /* ── one turn ─────────────────────────────────────────────────────── */
+  const history = (): VoiceTurn[] =>
+    msgsRef.current
+      .filter((m) => m.text && !(m.role === "assistant" && (m.pending || m.error)))
+      .slice(-HISTORY_TURNS)
+      .map((m) => ({ role: m.role, content: m.text }));
+
+  const ask = async (shown: string, opts?: { send?: string; context?: Partial<VoiceContext> }) => {
+    const text = (opts?.send ?? shown).trim();
+    if (!text) return;
+    silence();
+    speech.clearError();
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const turns = history();
+    const fid = ++idRef.current;
+    const aid = ++idRef.current;
+    setMsgs((ms) => [...ms, { id: fid, role: "farmer", text: shown.trim() }, { id: aid, role: "assistant", text: "", pending: "voice" }]);
+    setThinking(true);
+    const context = opts?.context ? { ...(ctxRef.current ?? {}), ...opts.context } : ctxRef.current;
+    let msg: AssistantMsg;
+    try {
+      const r = await backend.voice(
+        { text, lang, state: place.state || undefined, district: place.district || undefined, context, history: turns },
+        ctrl.signal,
+      );
+      if (ctrl.signal.aborted) return;
+      ctxRef.current = r.context ?? context;
+      const slot = (k: string) => (r.context?.[k] as string | null | undefined) ?? r.slots?.[k] ?? null;
+      // a place said out loud is remembered when the farmer had not picked one yet
+      const st = slot("state");
+      if (!place.state && st && meta.states[st]) {
+        const di = slot("district");
+        onPlace(st, di && meta.states[st].includes(di) ? di : meta.states[st][0]);
+      }
+      msg = {
+        id: aid,
+        role: "assistant",
+        text: r.reply,
+        audio: r.audio,
+        card: r.card,
+        need: r.need,
+        goto: r.goto,
+        intent: r.intent,
+        where: { crop: slot("crop"), state: slot("state") ?? place.state, district: slot("district") ?? place.district },
+        asked: text,
+      };
+    } catch {
+      if (ctrl.signal.aborted) return;
+      msg = { id: aid, role: "assistant", text: t("error_generic"), error: true, asked: text };
+    }
+    setMsgs((ms) => ms.map((m) => (m.id === aid ? msg : m)));
+    setThinking(false);
+    play(msg);
+    if (msg.need === "photo") fileRef.current?.click(); // opens only while the tap still counts; the button stays
+  };
+
+  /* ── the mic ──────────────────────────────────────────────────────── */
+  const speech = useSpeechInput({
+    lang,
+    backend,
+    mode,
+    meterRef,
+    onInterim: setInterim,
+    onText: (s) => {
+      setInterim("");
+      void ask(s);
+    },
+  });
+  listenAgain.current = () => {
+    if (mode === "server" && speech.phase === "idle") speech.start(true);
+  };
+  const listening = speech.phase === "listening";
+  const working = speech.phase === "busy" || thinking;
+  const onMic = () => {
+    unlockAudio(); // inside the tap, so the reply may play out loud later
+    if (listening) return speech.stop();
+    if (speaking != null) silence();
+    if (working) return;
+    setInterim("");
+    speech.start();
+  };
+  // leaving the tab stops listening (the reply may finish speaking)
+  const cancelListening = speech.cancel;
+  useEffect(() => {
+    if (!active) cancelListening();
+  }, [active, cancelListening]);
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    stopSpeaking();
+  }, []);
+
+  /* ── a photo for the check, when a reply asked for one ────────────── */
+  const pickPhoto = () => fileRef.current?.click();
+  const onPhoto = (f: File) => {
+    silence();
+    const asked = [...msgsRef.current].reverse().find((m): m is AssistantMsg => m.role === "assistant" && m.need === "photo")?.asked ?? "";
+    const fid = ++idRef.current;
+    const aid = ++idRef.current;
+    setMsgs((ms) => [...ms, { id: fid, role: "farmer", text: asked, photoUrl: URL.createObjectURL(f) }, { id: aid, role: "assistant", text: "", pending: "check" }]);
+    awaitCheck.current = { seq: check.seq, id: aid };
+    onCheck(f, asked);
+  };
+  useEffect(() => {
+    const w = awaitCheck.current;
+    if (!w || check.seq <= w.seq) return;
+    awaitCheck.current = null;
+    let msg: AssistantMsg;
+    if (check.result) {
+      const r = check.result;
+      const name = !isUncertain(r) && r.diagnosis ? r.diagnosis.name : t("uncertain_title");
+      const first = adviceSteps(r)[0];
+      const stop = ["hi", "hne", "mr", "bn", "or", "pa"].includes(lang) ? "।" : ".";
+      msg = { id: w.id, role: "assistant", text: first ? `${name}${stop} ${first}` : name, audio: r.audio_url, card: { type: "diagnose", data: r }, intent: "photo" };
+    } else {
+      const code = check.error;
+      msg = { id: w.id, role: "assistant", error: true, text: code === "timeout" ? t("error_timeout") : code === "bad_image" ? t("uncertain_title") : t("error_generic") };
+    }
+    setMsgs((ms) => ms.map((m) => (m.id === w.id ? msg : m)));
+    play(msg);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a finished run is the only trigger
+  }, [check.seq]);
+
+  /* ── keep the newest exchange in view: the question at the top when its reply lands ── */
+  const last = msgs.at(-1);
+  const lastKey = last ? `${last.id}:${last.role === "assistant" && !!last.pending}` : "";
+  useLayoutEffect(() => {
+    if (!active || !last) return;
+    const landed = last.role === "assistant" && !last.pending;
+    const el = landed ? (askedRef.current ?? lastRef.current) : lastRef.current;
+    el?.scrollIntoView({ behavior: scrollBehavior(), block: landed ? "start" : "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a message is added or a reply lands
+  }, [lastKey]);
+
+  const restart = () => {
+    abortRef.current?.abort();
+    speech.cancel();
+    silence();
+    awaitCheck.current = null;
+    ctxRef.current = null;
+    setThinking(false);
+    setInterim("");
+    setMsgs([]);
+  };
+
+  /* ── status line ──────────────────────────────────────────────────── */
+  const err = speech.error;
+  const status = listening
+    ? t("voice_listening")
+    : working
+      ? t("voice_thinking")
+      : speaking != null
+        ? t("voice_speaking")
+        : err === "no_key"
+          ? t("voice_no_key")
+          : err === "blocked"
+            ? t("voice_mic_blocked")
+            : err === "nothing"
+              ? t("voice_heard_nothing")
+              : err === "failed"
+                ? t("transcribe_failed")
+                : t("mic_start");
+  const hint = listening ? t("mic_stop") : speaking != null ? t("voice_tap_to_talk") : "";
+  const noVoice = mode === "none";
+  const empty = msgs.length === 0;
+  const lastId = msgs.at(-1)?.id;
+  const askedId = [...msgs].reverse().find((m) => m.role === "farmer")?.id;
+
+  const micButton = (big: boolean) => (
+    <button
+      type="button"
+      onClick={onMic}
+      disabled={working && !listening}
+      aria-pressed={listening}
+      aria-label={listening ? t("mic_stop") : t("mic_start")}
+      aria-describedby="ask-status"
+      className={cn(
+        "mic relative grid shrink-0 place-items-center rounded-full bg-haldi text-haldi-ink transition-transform active:scale-95 disabled:cursor-progress",
+        big ? "size-32" : "size-[72px]",
+        listening && "mic-on",
+        listening && mode === "browser" && "mic-pulse",
+      )}
+    >
+      <span ref={meterRef} aria-hidden="true" className="mic-ring pointer-events-none absolute inset-0 rounded-full" />
+      <span className="relative">
+        {listening ? (
+          <Square className={cn("fill-current", big ? "size-10" : "size-7")} aria-hidden="true" />
+        ) : working ? (
+          <Working className={big ? "size-12" : "size-8"} />
+        ) : speaking != null ? (
+          <Volume2 className={big ? "size-14" : "size-9"} aria-hidden="true" />
+        ) : (
+          <Mic className={big ? "size-14" : "size-9"} aria-hidden="true" />
+        )}
+      </span>
+    </button>
+  );
+
+  return (
+    <section aria-labelledby="sec-ask" className="grid grid-cols-1 gap-x-10 gap-y-8 pt-6 lg:grid-cols-12 lg:pt-10">
+      <div className="min-w-0 lg:col-span-7">
+        <h1 id="sec-ask" ref={headingRef} tabIndex={-1} className="t-display focus-quiet">
+          {t("ask_title")}
+        </h1>
+        <p className="mt-3 max-w-[44ch] text-ink-soft">{t("ask_lead")}</p>
+
+        {noVoice && (
+          <p className="mt-5 flex items-start gap-3 rounded-md border border-dashed border-rule bg-card px-4 py-4">
+            <Mic className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden="true" />
+            <span className="min-w-0">{t("voice_no_key")}</span>
+          </p>
+        )}
+
+        {/* the first screen: one big mic in the middle */}
+        {empty && !noVoice && (
+          <div className="mt-8 flex flex-col items-center gap-4 text-center">
+            {micButton(true)}
+            <p id="ask-status" className="t-h3 min-h-[1.3em]" aria-live="polite">
+              {status}
+            </p>
+            {hint && <p className="-mt-3 text-[15px] text-ink-soft">{hint}</p>}
+            {interim && (
+              <p className="max-w-[36ch] text-[19px] leading-snug text-ink-soft" lang={lang}>
+                {interim}
+              </p>
+            )}
+          </div>
+        )}
+
+        {!empty && (
+          <ol role="log" aria-label={t("ask_title")} className="mt-6 flex flex-col gap-4">
+            {msgs.map((m) => (
+              <li key={m.id} ref={m.id === lastId ? lastRef : m.id === askedId ? askedRef : undefined} className="scroll-mb-40 scroll-mt-4">
+                {m.role === "farmer" ? (
+                  <FarmerBubble m={m} />
+                ) : (
+                  <AssistantBubble
+                    m={m}
+                    last={m.id === lastId}
+                    speaking={speaking === m.id}
+                    check={check}
+                    onReplay={() => (speaking === m.id ? silence() : play(m))}
+                    onCrop={(c) => {
+                      unlockAudio();
+                      void ask(t(`crop_${c}`), { send: `${m.asked ?? ""} ${t(`crop_${c}`)}`.trim(), context: { crop: c } });
+                    }}
+                    place={place}
+                    onPlace={onPlace}
+                    onFix={onFix}
+                    onPlaceGo={() => {
+                      unlockAudio();
+                      void ask(`${place.district}, ${place.state}`, { send: m.asked ?? "", context: { state: place.state, district: place.district } });
+                    }}
+                    onPhoto={pickPhoto}
+                    onOpenCard={onOpenCard}
+                    onGo={onGo}
+                  />
+                )}
+              </li>
+            ))}
+            {listening && interim && (
+              <li className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm border border-dashed border-ink/40 px-4 py-2.5 text-ink-soft" lang={lang}>
+                {interim}
+              </li>
+            )}
+          </ol>
+        )}
+
+        {/* in a conversation: the mic docks at the bottom of the screen, above the tab bar */}
+        {!empty && !noVoice && (
+          <div className="sticky z-20 -mx-4 mt-5 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:mx-0 md:rounded-md md:border md:bg-card/95" style={{ bottom: dockOffset }}>
+            <div className="flex items-center gap-4">
+              {micButton(false)}
+              <div className="min-w-0 flex-1">
+                <p id="ask-status" className="t-h3" aria-live="polite">
+                  {status}
+                </p>
+                {hint && <p className="text-[15px] leading-snug text-ink-soft">{hint}</p>}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="min-w-0 lg:col-span-5 lg:pt-3">
+        <div className="flex flex-col gap-7 lg:sticky lg:top-5">
+          <fieldset>
+            <legend className="t-label mb-2">{t("voice_try")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {EXAMPLES.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className="chip"
+                  disabled={thinking}
+                  onClick={() => {
+                    unlockAudio();
+                    void ask(t(`voice_ex_${k}`));
+                  }}
+                >
+                  {t(`voice_ex_${k}`)}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const s = typed.trim();
+              if (!s || thinking) return;
+              unlockAudio();
+              setTyped("");
+              void ask(s);
+            }}
+          >
+            <label htmlFor="ask-text" className="t-label mb-2 block">
+              {t("voice_type_label")}
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="ask-text"
+                type="text"
+                lang={lang}
+                enterKeyHint="send"
+                autoComplete="off"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder={t("voice_type_placeholder")}
+                className="field min-w-0 flex-1"
+              />
+              <button type="submit" className="btn btn-line shrink-0 px-4" disabled={!typed.trim() || thinking}>
+                <Send className="size-5" aria-hidden="true" />
+                <span>{t("voice_send")}</span>
+              </button>
+            </div>
+          </form>
+
+          {!empty && (
+            <button type="button" className="btn btn-quiet self-start" onClick={restart}>
+              <RotateCcw className="size-5" aria-hidden="true" />
+              <span>{t("voice_new")}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* camera on phones, file picker elsewhere */}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onPhoto(f);
+          e.target.value = "";
+        }}
+      />
+    </section>
+  );
+}
+
+/* ── bubbles ────────────────────────────────────────────────────────── */
+function FarmerBubble({ m }: { m: FarmerMsg }) {
+  const { t, lang } = useUi();
+  return (
+    <div className="fade-in ml-auto w-fit max-w-[85%] overflow-hidden rounded-2xl rounded-br-sm bg-ink text-paper">
+      {m.photoUrl && <img src={m.photoUrl} alt={t("photo_label")} className="aspect-[4/3] w-56 max-w-full object-cover" />}
+      {m.text && (
+        <p className="px-4 py-2.5 text-[17px] leading-snug" lang={lang}>
+          <span className="sr-only">{t("voice_you")}: </span>
+          {m.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function AssistantBubble(props: {
+  m: AssistantMsg;
+  last: boolean;
+  speaking: boolean;
+  check: CheckState;
+  onReplay: () => void;
+  onCrop: (c: string) => void;
+  place: { state: string; district: string };
+  onPlace: (state: string, district: string) => void;
+  onFix: (f: DeviceFix) => void;
+  onPlaceGo: () => void;
+  onPhoto: () => void;
+  onOpenCard: (card: VoiceCard, where: Where) => void;
+  onGo: (s: Section) => void;
+}) {
+  const { m, last, speaking, check } = props;
+  const { t, lang } = useUi();
+  if (m.pending) {
+    return (
+      <div className="w-fit max-w-full rounded-2xl rounded-bl-sm border border-rule bg-card px-4 py-3" aria-busy="true">
+        <p className="flex items-center gap-3 text-ink-soft">
+          <Working />
+          <span>{m.pending === "check" ? (check.stage ?? t("submitting")) : t("voice_thinking")}</span>
+        </p>
+      </div>
+    );
+  }
+  const cardIsGoto = m.card && (m.goto === m.card.type || (m.goto === "weather" && m.card.type === "water") || (m.goto === "help" && m.card.type === "helpline") || (m.goto === "check" && m.card.type === "diagnose"));
+  return (
+    <div className={cn("fade-in max-w-full rounded-2xl rounded-bl-sm border bg-card px-4 py-3", m.error ? "border-laterite/60" : "border-rule")}>
+      <div className="flex items-start gap-3">
+        <p className="min-w-0 flex-1 pt-1 text-[19px] font-medium leading-snug" lang={lang}>
+          <span className="sr-only">{t("brand")}: </span>
+          {m.text}
+        </p>
+        <button
+          type="button"
+          className="btn btn-quiet -mr-2 -mt-1 shrink-0 px-2.5"
+          onClick={props.onReplay}
+          aria-pressed={speaking}
+          aria-label={speaking ? t("voice_stop_audio") : t("voice_replay")}
+          title={speaking ? t("voice_stop_audio") : t("voice_replay")}
+        >
+          {speaking ? <Square className="size-5 fill-current" aria-hidden="true" /> : <Volume2 className="size-6" aria-hidden="true" />}
+        </button>
+      </div>
+
+      {m.card && <VoiceCardView card={m.card} where={m.where ?? {}} intent={m.intent} onOpen={props.onOpenCard} />}
+
+      {last && m.need === "crop" && (
+        <fieldset className="mt-3">
+          <legend className="t-label mb-2">{t("voice_pick_crop")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {VOICE_CROPS.map((c) => (
+              <button key={c} type="button" className="chip" onClick={() => props.onCrop(c)}>
+                {t(`crop_${c}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {last && m.need === "place" && (
+        <div className="mt-3 rounded-md border border-rule bg-paper/60 px-4 py-4">
+          <p className="t-h3 mb-3 flex items-center gap-2">
+            <MapPin className="size-5 shrink-0 text-ink-soft" aria-hidden="true" />
+            {t("voice_pick_place")}
+          </p>
+          <PlaceField idPrefix="ask-" stateName={props.place.state} district={props.place.district} onPlace={props.onPlace} onFix={props.onFix} />
+          <button type="button" className="btn btn-primary mt-4 w-full" disabled={!props.place.state || !props.place.district} onClick={props.onPlaceGo}>
+            <span>{t("voice_continue")}</span>
+            <RowArrow />
+          </button>
+        </div>
+      )}
+
+      {last && m.need === "photo" && (
+        <button type="button" className="btn btn-primary mt-3 w-full min-h-14 text-[19px]" onClick={props.onPhoto}>
+          <Camera className="size-6" aria-hidden="true" />
+          <span>{t("photo_cta")}</span>
+        </button>
+      )}
+
+      {m.goto && !cardIsGoto && GOTO_LABEL[m.goto] && (
+        <button type="button" className="btn btn-line mt-3 w-full justify-between text-left sm:w-auto" onClick={() => props.onGo(m.goto as Section)}>
+          <span>{t(GOTO_LABEL[m.goto])}</span>
+          <RowArrow />
+        </button>
+      )}
+    </div>
+  );
+}

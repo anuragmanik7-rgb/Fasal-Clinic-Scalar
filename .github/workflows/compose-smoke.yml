@@ -1,0 +1,63 @@
+# Does what a judge does: clone, `docker compose up`, open http://localhost:8000. No secrets, no .env.
+name: docker compose smoke test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  compose-up:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: No .env file and no keys (same as a fresh clone)
+        run: |
+          test ! -e .env
+          ls -la models/checkpoints/vit_crop_disease/
+
+      - name: docker compose up -d --build
+        run: docker compose up -d --build
+
+      - name: Wait for http://localhost:8000/ (up to 6 min)
+        run: |
+          for i in $(seq 1 72); do
+            code=$(curl -s -o page.html -w '%{http_code}' http://localhost:8000/ || true)
+            if [ "$code" = "200" ] && grep -q "Fasal Clinic" page.html; then
+              echo "App page is up after ~$((i * 5)) s"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "App page did not come up (last status: $code)"
+          exit 1
+
+      - name: GET /api/meta
+        run: curl -fsS http://localhost:8000/api/meta | head -c 400; echo
+
+      - name: GET /api/voice/status
+        continue-on-error: true
+        run: curl -fsS http://localhost:8000/api/voice/status; echo
+
+      - name: Crop model loaded (fp16 shards, not the generic fallback)
+        continue-on-error: true
+        run: |
+          for i in $(seq 1 24); do
+            if docker compose logs app 2>&1 | grep -q "ViT loaded: 54 classes"; then echo "model OK"; exit 0; fi
+            sleep 5
+          done
+          echo "did not see 'ViT loaded: 54 classes' in the logs"; exit 1
+
+      - name: Container health
+        run: docker inspect --format '{{json .State.Health.Status}}' "$(docker compose ps -q app)"
+
+      - name: docker compose logs
+        if: always()
+        run: docker compose logs --no-color --tail=300
+
+      - name: docker compose down
+        if: always()
+        run: docker compose down -v

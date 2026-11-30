@@ -1,0 +1,476 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fasal Clinic: the palette is made of crops (DESIGN.md). Every colour on the page comes from here.
+   Values are HSL triplets so Tailwind can add alpha: hsl(var(--ink) / 0.4). */
+@layer base {
+  :root,
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --paper: 80 22% 92%; /* #ECEFE6 rice-paper ground */
+    --card: 72 26.3% 96.3%; /* #F7F8F3 plate, slip */
+    --ink: 228 50% 23.5%; /* #1E2A5A neel */
+    --ink-soft: 228.9 23.9% 44.3%; /* #56608C */
+    --rule: 82.5 14.3% 78%; /* #C9CFBF hairlines */
+    --haldi: 42.6 100% 42.5%; /* #D99A00 turmeric, the one accent */
+    --dhaan: 136.7 39.9% 30%; /* #2E6B3F paddy green, safe */
+    --laterite: 7.8 63.3% 42.7%; /* #B23A28 red soil, wrong */
+    --on-haldi: 228 50% 23.5%; /* text on haldi: neel (5.6:1) */
+    --field: 225.4 18.2% 55.9%; /* #7A84A3 control borders, 3.2:1 on paper */
+
+    /* shadcn/ui mapping */
+    --background: var(--paper);
+    --foreground: var(--ink);
+    --card-foreground: var(--ink);
+    --popover: var(--card);
+    --popover-foreground: var(--ink);
+    --primary: var(--haldi);
+    --primary-foreground: var(--on-haldi);
+    --secondary: var(--card);
+    --secondary-foreground: var(--ink);
+    --muted: var(--paper);
+    --muted-foreground: var(--ink-soft);
+    --accent: var(--card);
+    --accent-foreground: var(--ink);
+    --destructive: var(--laterite);
+    --destructive-foreground: var(--card);
+    --border: var(--rule);
+    --input: var(--field);
+    --ring: var(--haldi);
+    --radius: 6px;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: 229.1 52.4% 12.4%; /* #0F1530 */
+    --card: 229.2 47% 16.3%; /* #161D3D */
+    --ink: 226.7 50% 92.9%; /* #E4E8F6 */
+    --ink-soft: 229.3 35.4% 75.1%; /* #A9B1D6 */
+    --rule: 230 39.1% 27.1%; /* #2A3360 */
+    --haldi: 43.2 89% 53.5%; /* #F2B71F */
+    --dhaan: 141.4 40% 58.8%; /* #6CC08A */
+    --laterite: 10.4 80.3% 66.1%; /* #EE7B63 */
+    --on-haldi: 229.1 52.4% 12.4%; /* text on haldi: night paper (9.9:1) */
+    --field: 230.3 24.6% 50.6%; /* #626CA0, 3.6:1 on paper */
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+      --paper: 229.1 52.4% 12.4%;
+      --card: 229.2 47% 16.3%;
+      --ink: 226.7 50% 92.9%;
+      --ink-soft: 229.3 35.4% 75.1%;
+      --rule: 230 39.1% 27.1%;
+      --haldi: 43.2 89% 53.5%;
+      --dhaan: 141.4 40% 58.8%;
+      --laterite: 10.4 80.3% 66.1%;
+      --on-haldi: 229.1 52.4% 12.4%;
+      --field: 230.3 24.6% 50.6%;
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    background: hsl(var(--paper));
+  }
+
+  body {
+    background: hsl(var(--paper));
+    color: hsl(var(--ink));
+    font-family: theme("fontFamily.sans");
+    font-size: 17px;
+    line-height: 1.6;
+    font-weight: 400;
+    font-stretch: 100%;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: hsl(var(--haldi) / 0.35);
+  }
+
+  /* Visible haldi focus ring, edged in neel so it holds 3:1 on the pale ground too. */
+  :focus-visible {
+    outline: 3px solid hsl(var(--haldi));
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px hsl(var(--paper)), 0 0 0 6px hsl(var(--ink));
+  }
+
+  button,
+  [role="button"],
+  select,
+  label[for] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* ── Anek type system ─────────────────────────────────────────────── */
+@layer components {
+  .t-display {
+    font-stretch: 75%;
+    font-weight: 700;
+    font-size: 44px;
+    line-height: 42px;
+    letter-spacing: -0.005em;
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 1024px) {
+    .t-display {
+      font-size: 64px;
+      line-height: 60px;
+    }
+  }
+  /* Smaller display size for the diagnosis name inside the slip. */
+  .t-display-s {
+    font-stretch: 75%;
+    font-weight: 700;
+    font-size: 40px;
+    line-height: 40px;
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 1024px) {
+    .t-display-s {
+      font-size: 48px;
+      line-height: 48px;
+    }
+  }
+  /* Indic scripts carry matras above and below: give stacked display lines room. */
+  :lang(hi) .t-display, :lang(hne) .t-display, :lang(mr) .t-display, :lang(bn) .t-display,
+  :lang(or) .t-display, :lang(pa) .t-display, :lang(gu) .t-display, :lang(kn) .t-display,
+  :lang(te) .t-display, :lang(ta) .t-display,
+  :lang(hi) .t-display-s, :lang(hne) .t-display-s, :lang(mr) .t-display-s, :lang(bn) .t-display-s,
+  :lang(or) .t-display-s, :lang(pa) .t-display-s, :lang(gu) .t-display-s, :lang(kn) .t-display-s,
+  :lang(te) .t-display-s, :lang(ta) .t-display-s {
+    line-height: 1.18;
+  }
+  :lang(ta) .t-display, :lang(te) .t-display, :lang(kn) .t-display, :lang(or) .t-display {
+    font-size: 38px;
+  }
+  @media (min-width: 1024px) {
+    :lang(ta) .t-display, :lang(te) .t-display, :lang(kn) .t-display, :lang(or) .t-display {
+      font-size: 54px;
+    }
+  }
+  :lang(ta) .t-display-s, :lang(te) .t-display-s, :lang(kn) .t-display-s, :lang(or) .t-display-s {
+    font-size: 34px;
+  }
+
+  .t-h2 {
+    font-stretch: 87.5%;
+    font-weight: 600;
+    font-size: 28px;
+    line-height: 1.2;
+  }
+  .t-h3 {
+    font-stretch: 87.5%;
+    font-weight: 600;
+    font-size: 21px;
+    line-height: 1.3;
+  }
+  .t-label {
+    font-size: 15px;
+    line-height: 1.4;
+    font-weight: 500;
+  }
+  .t-num {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+  .wordmark {
+    font-stretch: 75%;
+    font-weight: 700;
+    font-size: 30px;
+    line-height: 1;
+    letter-spacing: 0.005em;
+  }
+
+  /* ── Controls ───────────────────────────────────────────────────── */
+  .field {
+    width: 100%;
+    min-height: 48px;
+    border: 1.5px solid hsl(var(--field));
+    border-radius: var(--radius);
+    background: hsl(var(--card));
+    color: hsl(var(--ink));
+    padding: 10px 14px;
+  }
+  .field::placeholder {
+    color: hsl(var(--ink-soft));
+    opacity: 1;
+  }
+  select.field {
+    appearance: none;
+    padding-right: 40px;
+    background-image: none;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1.25;
+    text-align: center;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+  .btn-primary {
+    background: hsl(var(--haldi));
+    color: hsl(var(--on-haldi));
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: hsl(var(--haldi) / 0.88);
+  }
+  /* Not ready yet: still the solid haldi action, dimmed; the need_input hint sits under it. */
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-primary[aria-busy="true"]:disabled {
+    opacity: 1;
+    cursor: progress;
+  }
+  .btn-line {
+    border: 1.5px solid hsl(var(--field));
+    background: hsl(var(--card));
+    color: hsl(var(--ink));
+  }
+  .btn-line:hover:not(:disabled) {
+    border-color: hsl(var(--ink));
+  }
+  .btn-quiet {
+    color: hsl(var(--ink));
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .btn-quiet:hover {
+    background: hsl(var(--ink) / 0.06);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1.5px solid hsl(var(--field));
+    background: hsl(var(--card));
+    color: hsl(var(--ink));
+    font-size: 15px;
+    line-height: 1.3;
+    font-weight: 500;
+    text-align: left;
+    overflow-wrap: anywhere;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+  .chip:hover {
+    border-color: hsl(var(--ink));
+  }
+  .chip[aria-pressed="true"] {
+    background: hsl(var(--ink));
+    border-color: hsl(var(--ink));
+    color: hsl(var(--paper));
+  }
+
+  /* ── The slip: printed advice, perforated top edge, ruled rows ──── */
+  .slip {
+    position: relative;
+    background: hsl(var(--card));
+    color: hsl(var(--ink));
+    border: 1px solid hsl(var(--rule));
+    border-radius: 0 0 4px 4px;
+    padding-top: 26px;
+  }
+  /* tear-off notches along the top edge, each with a hairline rim */
+  .slip::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    right: -1px;
+    top: -1px;
+    height: 9px;
+    background-image: radial-gradient(
+      circle at 9px 0,
+      hsl(var(--paper)) 5.5px,
+      hsl(var(--field) / 0.55) 6px,
+      hsl(var(--field) / 0.55) 6.8px,
+      transparent 7.3px
+    );
+    background-size: 18px 9px;
+    background-repeat: repeat-x;
+  }
+  /* the perforation line under the notches */
+  .slip::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 15px;
+    border-top: 2px dotted hsl(var(--field) / 0.6);
+  }
+  .ruled > * + * {
+    border-top: 1px solid hsl(var(--rule));
+  }
+
+  /* Rubber-stamp seal: the only stamp on the page. */
+  .seal {
+    color: hsl(var(--dhaan));
+  }
+  .seal[data-blocked="true"] {
+    color: hsl(var(--laterite));
+  }
+}
+
+/* ── Motion: only where it answers an action ─────────────────────── */
+@layer utilities {
+  .slip-in {
+    animation: slip-feed 620ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes slip-feed {
+    from {
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(-14px);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+      transform: none;
+    }
+  }
+  .stamp-in {
+    animation: stamp 360ms cubic-bezier(0.3, 1.4, 0.5, 1) 480ms both;
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(1.35) rotate(-14deg);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) rotate(-8deg);
+    }
+  }
+  .mark-spin {
+    transform-origin: 10px 10px;
+    animation: mark-spin 1.1s linear infinite;
+  }
+  @keyframes mark-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .mark-pop {
+    animation: mark-pop 280ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    transform-origin: 10px 10px;
+  }
+  @keyframes mark-pop {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  .fade-in {
+    animation: fade-in 240ms ease-out both;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .rec-dot {
+    animation: rec 1.2s ease-in-out infinite;
+  }
+  @keyframes rec {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  /* The Ask mic: a haldi disc whose halo follows the voice level (--level, set while recording),
+     or breathes while the browser's recogniser listens (it gives no level). */
+  .mic {
+    box-shadow: 0 10px 24px -14px hsl(var(--ink) / 0.55);
+  }
+  .mic-on {
+    box-shadow: 0 0 0 4px hsl(var(--paper)), 0 0 0 7px hsl(var(--haldi));
+  }
+  .mic-ring {
+    background: hsl(var(--haldi) / 0.3);
+    transform: scale(calc(1 + var(--level, 0) * 0.55));
+    transition: transform 90ms linear;
+  }
+  .mic-pulse .mic-ring {
+    animation: mic-pulse 1.4s ease-out infinite;
+  }
+  @keyframes mic-pulse {
+    from {
+      transform: scale(1);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(1.5);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mic-pulse .mic-ring,
+    .slip-in,
+    .stamp-in,
+    .mark-spin,
+    .mark-pop,
+    .fade-in,
+    .rec-dot {
+      animation: none !important;
+    }
+    .stamp-in {
+      transform: rotate(-8deg);
+    }
+    .btn,
+    .chip {
+      transition: none;
+    }
+  }
+
+  /* Desktop: the figure stays in view while the farmer fills the form, if the window is tall enough. */
+  @media (min-width: 1024px) and (min-height: 760px) {
+    .sticky-fig {
+      position: sticky;
+      top: 20px;
+    }
+  }
+
+  .pb-safe {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  /* Section headings take focus on a tab change (for screen readers), without drawing a ring. */
+  .focus-quiet:focus,
+  .focus-quiet:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+}

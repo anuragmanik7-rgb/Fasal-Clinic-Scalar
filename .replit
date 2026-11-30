@@ -1,0 +1,35 @@
+# Fasal Clinic on Replit. Read docs/DEPLOY_REPLIT.md first.
+# Serves the FastAPI app (web/server.py): the React page at /, the API at /api, the classic Gradio UI at /classic.
+# main.py binds 127.0.0.1, which Replit can't reach, so both commands start uvicorn directly on 0.0.0.0.
+
+modules = ["python-3.12"]
+hidden = [".pythonlibs", ".venv", ".pytest_cache", ".gradio"]
+
+# Run button in the workspace: install once if torch/fastapi are missing, then serve.
+run = ["sh", "-c", "python -c 'import torch, fastapi, uvicorn' 2>/dev/null || bash scripts/replit_build.sh; exec python -m uvicorn web.server:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]
+
+[nix]
+channel = "stable-24_05"
+packages = ["git-lfs"]   # to fetch the 343 MB ViT model if the GitHub import left an LFS pointer
+
+# Don't let Replit guess packages from imports: it would pull the ~2.5 GB CUDA torch from PyPI.
+# scripts/replit_build.sh installs CPU-only torch and requirements-local.txt instead.
+[packager]
+language = "python3"
+ignoredPackages = ["torch", "torchvision", "torchaudio"]
+
+[packager.features]
+guessImports = false
+packageSearch = true
+enabledForHosting = false
+
+[deployment]
+# "gce" = Reserved VM (recommended; see the doc). Picking a type in the Publishing pane rewrites this line.
+deploymentTarget = "gce"
+build = ["sh", "-c", "bash scripts/replit_build.sh"]
+run = ["sh", "-c", "exec python -m uvicorn web.server:create_app --factory --host 0.0.0.0 --port ${PORT:-8000}"]
+
+# Deployments allow one external port. The app listens on 8000 (or $PORT if Replit sets it).
+[[ports]]
+localPort = 8000
+externalPort = 80

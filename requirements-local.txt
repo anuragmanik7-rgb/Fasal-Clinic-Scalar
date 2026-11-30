@@ -1,0 +1,30 @@
+# Trimmed dependency set for running the app locally (CPU PyTorch).
+# Install torch first:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# then:
+#   pip install -r requirements-local.txt
+
+langgraph>=0.2.0
+langchain-core>=0.3.0
+gradio>=5.0.0,<6.0.0
+fastapi>=0.115.2,<1.0   # web/server.py (gradio 5 also depends on it)
+uvicorn>=0.30.0         # serves web/server.py via `python main.py`
+python-multipart>=0.0.18   # multipart form parsing for /api/diagnose, /api/transcribe
+pydantic<=2.12.3   # gradio 5.x caps pydantic; keeps chromadb on a compatible version
+transformers>=4.40.0
+huggingface-hub>=0.23.0
+safetensors>=0.4.0
+efficientnet-pytorch>=0.7.1
+chromadb>=0.5.0
+onnxruntime>=1.17.0
+Pillow>=10.3.0
+numpy>=1.26.0
+plotly>=5.22.0
+reportlab>=4.2.0
+gTTS>=2.5.0
+deep-translator>=1.11.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+pyyaml>=6.0.0
+pytest>=8.0.0
+httpx>=0.24.1           # FastAPI TestClient (tests/test_web.py)

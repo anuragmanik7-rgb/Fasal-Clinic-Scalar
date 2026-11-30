@@ -1,0 +1,61 @@
+# Keep the build context small and keep secrets and local junk out of the image.
+
+# Secrets / local config (keys are passed at run time by docker-compose.yml)
+.env
+.env.*
+!.env.example
+
+# VCS, editors, CI
+.git
+.gitattributes
+.github
+.idea
+.vscode
+.replit
+.gradio
+
+# Python environments and caches
+.venv
+.venv-gpu
+venv
+v
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.egg-info
+build
+dist
+
+# Frontend sources and Node: the page is prebuilt into web/static/index.html
+web/frontend/node_modules
+web/frontend/dist
+web/frontend/.parcel-cache
+web/frontend/figure-check
+web/frontend/bundle.html
+node_modules
+
+# Logs and generated output (the app recreates these)
+*.log
+models/outputs
+knowledge_base/chroma_db
+data/market/cache
+
+# Large training data and exports the app doesn't use
+data/raw
+data/unified
+data/plantvillage_samples
+models/vision/*.onnx
+models/vision/*.onnx.data
+models/checkpoints/vit_crop_disease/model.onnx
+models/checkpoints/vit_crop_disease/model.safetensors.bak*
+*.zip
+
+# Test artefacts
+tests/output
+tests/**/output
+htmlcov
+.coverage
+figure-check

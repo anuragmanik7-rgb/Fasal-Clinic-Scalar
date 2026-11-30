@@ -1,0 +1,4 @@
+# No Git LFS in this repo: the crop-disease model is stored as fp16 safetensors shards (each < 95 MB)
+# in models/checkpoints/vit_crop_disease/, so "Download ZIP" and plain clones get the real weights.
+*.safetensors binary
+*.sh text eol=lf
