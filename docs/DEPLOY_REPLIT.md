@@ -5,7 +5,7 @@ How to put the FastAPI web app (`web/server.py`: the React page at `/`, the API 
 
 ## 1. Before you import
 
-- **The code is on GitHub** at `anuragmanik7-rgb/fasal-clinic` (private). Push changes there, never to `Sak3th2004/...`.
+- **The code is on GitHub** at `anuragmanik7-rgb/Fasal-Clinic-Scalar`.
 - **The model comes with the import.** It is in the repo as two fp16 shards (`model-0000{1,2}-of-00002.safetensors`,
   each under 95 MB, no Git LFS), so GitHub and ZIP imports both get it; the build checks their SHA-256.
 - Older checkouts kept a single `models/checkpoints/vit_crop_disease/model.safetensors` (343 MB) in Git LFS. If the

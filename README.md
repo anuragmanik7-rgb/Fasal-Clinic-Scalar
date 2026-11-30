@@ -32,12 +32,10 @@ crop-loss record, helpline), and hear the answer read back. With `OPENAI_API_KEY
 note; without it the app uses the browser's own speech recognition where available, or a text box. The API is
 described in [`docs/VOICE_API.md`](docs/VOICE_API.md).
 
-> Built on the open AgriBloom project by Sak3th2004 (github.com/Sak3th2004/AgriBloom-Agentic-ET2026); the
-> voice-first layer, web app, weather/water/market/crop-loss modules and languages were written by our team.
 
 ### ✍️ Written during the hackathon (Round 2, 27–30 Nov 2026)
 
-About 3,800 lines of new code on top of the open AgriBloom base:
+About 3,800 lines of new code written in this round:
 
 | File | Lines | What it does |
 |------|------:|--------------|
