@@ -67,3 +67,8 @@ data/market/cache/
 models/checkpoints/vit_crop_disease/model.onnx
 models/vision/*.onnx
 models/vision/*.onnx.data
+
+# Runtime output (never commit)
+training.log
+models/audit_*.pdf
+models/latest_response.mp3

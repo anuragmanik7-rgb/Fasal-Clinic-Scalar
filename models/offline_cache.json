@@ -522,7 +522,7 @@
     }
   },
   "weather:21.25:81.63": {
-    "timestamp": 1796029648.6935277,
+    "timestamp": 1796061540.0940251,
     "value": {
       "temp_c": 29.5,
       "rain_mm": 0.0,
@@ -530,7 +530,7 @@
       "wind_speed": 9.0,
       "forecast_3day_rain": 9.0,
       "source": "open-meteo",
-      "timestamp": "2026-11-30T14:37:28.693527"
+      "timestamp": "2026-11-30T23:29:00.094025"
     }
   },
   "market:unknown:21.2:81.6": {

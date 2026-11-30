@@ -2,8 +2,7 @@
 # Replit build step for Fasal Clinic (called from .replit). Safe to re-run.
 #   1. CPU-only torch (~200 MB wheel instead of the ~2.5 GB CUDA one)
 #   2. the trimmed app dependencies (requirements-local.txt, not requirements.txt)
-#   3. make sure the 343 MB ViT checkpoint is the real file: git lfs pull, or download it
-#      (a ZIP import has no model and no .git), then check its SHA-256
+#   3. check the crop-disease model that ships in the repo (two fp16 shards, no Git LFS) by SHA-256
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -28,42 +27,6 @@ if [ "$SHARDS_OK" = 1 ]; then
   exit 0
 fi
 
-# Fallback: the original single fp32 file (older checkouts kept it in Git LFS)
-MODEL="models/checkpoints/vit_crop_disease/model.safetensors"
-MODEL_SHA256="a43ab40ade23cf3d5f76a22b9ade6822addd8f123b39de51c489605d74b0362d"
-# MODEL_URL (a Secret) wins; then this repo if it is public; then the original public AgriBloom repo (same file).
-SOURCES=(
-  "${MODEL_URL:-}"
-  "https://media.githubusercontent.com/media/anuragmanik7-rgb/fasal-clinic/main/$MODEL"
-  "https://media.githubusercontent.com/media/Sak3th2004/AgriBloom-Agentic-ET2026/main/$MODEL"
-)
-model_ok() {
-  [ -f "$MODEL" ] && [ "$(python -c "import hashlib,sys; h=hashlib.sha256(); f=open(sys.argv[1],'rb'); [h.update(b) for b in iter(lambda: f.read(1<<20), b'')]; print(h.hexdigest())" "$MODEL")" = "$MODEL_SHA256" ]
-}
-
-if ! model_ok && command -v git-lfs >/dev/null 2>&1 && [ -d .git ]; then
-  echo "==> $MODEL is missing or an LFS pointer; trying git lfs pull"
-  git lfs install --local >/dev/null
-  git lfs pull --include="$MODEL" || true
-fi
-
-for url in "${SOURCES[@]}"; do
-  model_ok && break
-  [ -n "$url" ] || continue
-  echo "==> Downloading the model from ${url%%\?*}"
-  mkdir -p "$(dirname "$MODEL")"
-  if curl -fL --retry 3 -o "$MODEL.part" "$url"; then
-    mv "$MODEL.part" "$MODEL"
-  else
-    rm -f "$MODEL.part"
-  fi
-done
-
-if ! model_ok; then
-  echo "ERROR: $MODEL is missing or not the right file (SHA-256 must be $MODEL_SHA256)."
-  echo "Without it the app falls back to a generic ImageNet ViT and gives wrong diagnoses."
-  echo "Fix: set a MODEL_URL Secret to a direct download link, or upload the file there. See docs/DEPLOY_REPLIT.md."
-  exit 1
-fi
-
-echo "==> Build OK (model $(wc -c < "$MODEL" | tr -d ' ') bytes, SHA-256 checked)"
+echo "ERROR: the model files in models/checkpoints/vit_crop_disease/ are missing or changed."
+echo "They are plain files in this repo (no Git LFS): clone it again, or use GitHub's \"Download ZIP\"."
+exit 1

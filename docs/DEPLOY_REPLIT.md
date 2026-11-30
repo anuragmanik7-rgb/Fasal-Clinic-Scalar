@@ -8,10 +8,6 @@ How to put the FastAPI web app (`web/server.py`: the React page at `/`, the API 
 - **The code is on GitHub** at `anuragmanik7-rgb/Fasal-Clinic-Scalar`.
 - **The model comes with the import.** It is in the repo as two fp16 shards (`model-0000{1,2}-of-00002.safetensors`,
   each under 95 MB, no Git LFS), so GitHub and ZIP imports both get it; the build checks their SHA-256.
-- Older checkouts kept a single `models/checkpoints/vit_crop_disease/model.safetensors` (343 MB) in Git LFS. If the
-  shards are missing and that file arrives as a ~130-byte pointer, or not at all, the build downloads it and checks
-  its SHA-256. It tries, in order: a `MODEL_URL` Secret, this repo if public, then the original public AgriBloom repo,
-  which has the identical file.
 - **Frontend is prebuilt.** `web/static/index.html` (one 550 KB file) is served as is. Replit needs no Node build;
   rebuild it locally (see README) and push when the UI changes.
 
@@ -25,7 +21,7 @@ How to put the FastAPI web app (`web/server.py`: the React page at `/`, the API 
 2. **Press Run.** The first run calls `scripts/replit_build.sh`, which takes a few minutes:
    - CPU-only torch + torchvision (`--index-url https://download.pytorch.org/whl/cpu`)
    - `requirements-local.txt` (not `requirements.txt`: that one pulls CUDA torch, whisper and onnxruntime-gpu)
-   - the model: `git lfs pull` if there is a `.git`, else a download; it stops with an error if the SHA-256 is wrong
+   - the model: checks the two shards in the repo by SHA-256; it stops with an error if they are missing or changed
 3. The Webview shows the farm page. `/api/meta` should return JSON.
 
 ## 3. Secrets
@@ -41,7 +37,6 @@ Replit's docs say production secrets live there and don't promise that the works
 | `NVIDIA_API_KEY` (`_2`, `_3`) | no | NVIDIA fallback models |
 | `OPENWEATHER_API_KEY` | no | optional; weather uses Open-Meteo without a key |
 | `AGRIBLOOM_OFFLINE_DEFAULT` | no | `true` starts in offline mode |
-| `MODEL_URL` | no | direct link to `model.safetensors`, if you host your own copy |
 
 - **Don't set `AGRIBLOOM_VISION_MODEL_DIR`.** The value in `.env.example` points to an EfficientNet folder that
   doesn't exist, so the app uses the ViT checkpoint anyway.
