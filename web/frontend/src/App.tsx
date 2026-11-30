@@ -9,6 +9,7 @@ import { UiContext, isPhoneLayout, recall, scrollBehavior, store, useUi, type Ui
 import { Header } from "@/components/Header";
 import { AskSection, type AskSeed, type CheckState } from "@/components/Ask";
 import { SpeakBar } from "@/components/SpeakBar";
+import { Welcome } from "@/components/Welcome";
 import { PhotoWell, type PhotoWellHandle } from "@/components/PhotoWell";
 import { DescribeField, LossLocationField, OfflineField, PlaceField, QuickChips, SubmitButton } from "@/components/AdviceForm";
 import { StageLegend } from "@/components/StageLegend";
@@ -579,6 +580,23 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     setAskSeed({ n: Date.now(), ...s });
     go("ask");
   };
+  // first open in this tab: a pop-up with what the app does and its five features; Continue → Ask
+  const [welcome, setWelcome] = useState(() => {
+    try {
+      return !sessionStorage.getItem("fc_welcome_seen");
+    } catch {
+      return true;
+    }
+  });
+  const closeWelcome = useCallback(() => {
+    setWelcome(false);
+    try {
+      sessionStorage.setItem("fc_welcome_seen", "1");
+    } catch {
+      /* private mode: show it again next time, that's fine */
+    }
+    go("ask");
+  }, []);
   const speakBar = (id: string) => <SpeakBar idPrefix={id} onAsk={(text) => speakFirst({ text })} onListen={() => speakFirst({ listen: true })} />;
 
   const takePhoto = () => {
@@ -602,6 +620,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
 
   return (
     <div className="min-h-dvh" style={{ paddingBottom: barH }}>
+      {welcome && <Welcome onContinue={closeWelcome} />}
       <Header theme={theme} onTheme={onTheme} onLang={onLang} nav={<TabStrip {...nav} />} />
 
       <main className="mx-auto w-full max-w-page px-4 md:px-6">
