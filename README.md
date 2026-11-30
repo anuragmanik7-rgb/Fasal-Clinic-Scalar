@@ -35,6 +35,23 @@ described in [`docs/VOICE_API.md`](docs/VOICE_API.md).
 > Built on the open AgriBloom project by Sak3th2004 (github.com/Sak3th2004/AgriBloom-Agentic-ET2026); the
 > voice-first layer, web app, weather/water/market/crop-loss modules and languages were written by our team.
 
+### ✍️ Written during the hackathon (Round 2, 27–30 Nov 2026)
+
+About 3,800 lines of new code on top of the open AgriBloom base:
+
+| File | Lines | What it does |
+|------|------:|--------------|
+| `utils/voice_intent.py` | 585 | Understands a spoken question: intent, crop, district; memory across turns; asks back when something is missing |
+| `utils/voice_replies.py` | 617 | Short spoken answers in 11 languages from real data (mandi vs MSP, rain, irrigation, diagnosis, helplines) |
+| `web/server.py` (section 6b) | ~270 | `/api/voice`, `/api/voice/status`, OpenAI `gpt-4o-mini-transcribe` speech-to-text with language hints |
+| `web/frontend/src/components/Ask.tsx` | 664 | Voice-first screen: one mic, conversation, spoken replies, hand-over from every tab |
+| `web/frontend/src/components/VoiceCards.tsx` | 208 | Answer cards (price, weather, diagnosis) under each spoken reply |
+| `web/frontend/src/components/SpeakBar.tsx` | 65 | "Tell us your problem out loud" bar at the top of every tab |
+| `web/frontend/src/lib/voice.ts` | 396 | Mic recording with silence auto-stop, server or browser speech recognition, spoken playback |
+| `utils/i18n.py` (voice + pitch strings) | ~440 | All new screen text in 11 languages, incl. Chhattisgarhi |
+| `tests/test_voice.py` | 479 | 70 tests for the voice layer |
+| `Dockerfile`, `docker-compose.yml`, `.github/workflows/compose-smoke.yml` | 126 | One-command start with no keys; CI clones the repo and checks the app opens on port 8000 |
+
 ---
 
 ## 🚀 Features
