@@ -1,7 +1,7 @@
 // "Ask": the voice-first front door (docs/VOICE_API.md). One big mic: tap, speak in your language, and the answer is
 // spoken back with a small card for the price, the rain or the diagnosis. Each reply's context (crop, place, last
 // question) goes back with the next turn, so a follow-up can be just "and wheat?". Typing always works too.
-import { Camera, MapPin, Mic, RotateCcw, Send, Square, Volume2 } from "lucide-react";
+import { Camera, Languages, MapPin, Mic, RotateCcw, Send, Sprout, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import type { DeviceFix, ResultData, VoiceCard, VoiceContext, VoiceIntent, VoiceReply, VoiceTurn } from "@/lib/api";
 import type { Section } from "@/lib/route";
@@ -55,6 +55,13 @@ export interface CheckState {
   seq: number;
 }
 
+/** A question (or a mic tap) handed over from another tab's "speak first" bar. */
+export interface AskSeed {
+  n: number;
+  text?: string;
+  listen?: boolean;
+}
+
 interface Props {
   active: boolean;
   headingRef: Ref<HTMLHeadingElement>;
@@ -68,9 +75,10 @@ interface Props {
   onCheck: (photo: File, text: string) => void;
   onOpenCard: (card: VoiceCard, where: Where) => void;
   onGo: (s: Section) => void;
+  seed?: AskSeed | null;
 }
 
-export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffset, check, onCheck, onOpenCard, onGo }: Props) {
+export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffset, check, onCheck, onOpenCard, onGo, seed }: Props) {
   const { t, lang, meta, backend } = useUi();
   const mode = sttMode(useVoiceStatus(backend));
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -206,6 +214,18 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     setInterim("");
     speech.start();
   };
+  // a question or mic tap handed over from another tab
+  const seedN = seed?.n;
+  useEffect(() => {
+    if (!seed) return;
+    if (seed.text) void ask(seed.text);
+    else if (seed.listen && !listening && !working) {
+      if (speaking != null) silence();
+      setInterim("");
+      speech.start();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new hand-over triggers this
+  }, [seedN]);
   // leaving the tab stops listening (the reply may finish speaking)
   const cancelListening = speech.cancel;
   useEffect(() => {
@@ -357,6 +377,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
           <span>{t("voice_send")}</span>
         </button>
       </div>
+      <p className="t-label mt-2 font-normal text-ink-soft">{t("wispr_hint")}</p>
     </form>
   );
 
@@ -450,6 +471,39 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
 
       <div className="min-w-0 lg:col-span-5 lg:pt-3">
         <div className="flex flex-col gap-7 lg:sticky lg:top-5">
+          {empty && (
+            <div className="flex flex-col gap-4">
+              <ul className="flex flex-col gap-3">
+                {([
+                  [Languages, "ask_p1_t", "ask_p1_b"],
+                  [Volume2, "ask_p2_t", "ask_p2_b"],
+                  [Sprout, "ask_p3_t", "ask_p3_b"],
+                ] as const).map(([Icon, title, body]) => (
+                  <li key={title} className="flex items-start gap-3 rounded-md border border-rule bg-card p-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-haldi/20 text-haldi">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-semibold leading-snug">{t(title)}</span>
+                      <span className="block text-[15px] leading-snug text-ink-soft">{t(body)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {meta?.languages && (
+                <div>
+                  <p className="t-label mb-2">{t("ask_langs_label")}</p>
+                  <ul className="flex flex-wrap gap-x-3 gap-y-1 text-[17px] font-medium text-ink">
+                    {meta.languages.map((l) => (
+                      <li key={l.code} lang={l.code === "hne" ? "hi" : l.code}>
+                        {l.native}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
           <fieldset>
             <legend className="t-label mb-2">{t("voice_try")}</legend>
             <div className="flex flex-wrap gap-2">

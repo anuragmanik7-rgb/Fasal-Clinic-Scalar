@@ -7,7 +7,8 @@ import { go, scrollMemo, useSection } from "@/lib/route";
 import { detectCrop, isMarketCrop, makeT, type T } from "@/lib/text";
 import { UiContext, isPhoneLayout, recall, scrollBehavior, store, useUi, type Ui } from "@/lib/ui";
 import { Header } from "@/components/Header";
-import { AskSection, type CheckState } from "@/components/Ask";
+import { AskSection, type AskSeed, type CheckState } from "@/components/Ask";
+import { SpeakBar } from "@/components/SpeakBar";
 import { PhotoWell, type PhotoWellHandle } from "@/components/PhotoWell";
 import { DescribeField, LossLocationField, OfflineField, PlaceField, QuickChips, SubmitButton } from "@/components/AdviceForm";
 import { StageLegend } from "@/components/StageLegend";
@@ -572,6 +573,14 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the heading refs are stable
   }, [section]);
 
+  // "Speak first" bars on the other tabs hand the question (or the mic) to the Ask screen
+  const [askSeed, setAskSeed] = useState<AskSeed | null>(null);
+  const speakFirst = (s: { text?: string; listen?: boolean }) => {
+    setAskSeed({ n: Date.now(), ...s });
+    go("ask");
+  };
+  const speakBar = (id: string) => <SpeakBar idPrefix={id} onAsk={(text) => speakFirst({ text })} onListen={() => speakFirst({ listen: true })} />;
+
   const takePhoto = () => {
     wellRef.current?.pick(); // inside the click, so the picker may open
     go("check");
@@ -609,6 +618,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
             onCheck={runCheck}
             onOpenCard={openCard}
             onGo={go}
+            seed={askSeed}
           />
         </div>
 
@@ -621,6 +631,8 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
               </h1>
               <p className="mt-4 max-w-[40ch] text-ink-soft">{t("hero_body")}</p>
               <div className="mt-8 flex flex-col gap-7">
+                <DescribeField text={text} onText={setText} />
+                <QuickChips text={text} onText={setText} />
                 <div>
                   <PhotoWell ref={wellRef} previewUrl={preview} onFile={choosePhoto} />
                   {photo && (
@@ -629,8 +641,6 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
                     </div>
                   )}
                 </div>
-                <DescribeField text={text} onText={setText} />
-                <QuickChips text={text} onText={setText} />
                 <PlaceField stateName={place.state} district={place.district} onPlace={choosePlace} onFix={onFix} />
                 <OfflineField on={offline} onChange={setOffline} />
                 <SubmitButton className="hidden lg:block" hintId="need-input" ready={ready} busy={busy} onSubmit={submit} />
@@ -665,6 +675,9 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
           )}
         </div>
 
+        {section === "weather" && speakBar("wx")}
+        {section === "market" && speakBar("mkt")}
+        {section === "loss" && speakBar("loss")}
         {section === "weather" && (
           <WeatherSection
             pick={wxPick}

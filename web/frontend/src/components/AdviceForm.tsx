@@ -45,7 +45,7 @@ export function DescribeField({ text, onText }: { text: string; onText: (s: stri
           {mic !== "no_key" && (
             <button
               type="button"
-              className="btn btn-line"
+              className="btn btn-primary"
               onClick={mic === "recording" ? stop : start}
               disabled={mic === "busy"}
               aria-pressed={mic === "recording"}
@@ -77,6 +77,7 @@ export function DescribeField({ text, onText }: { text: string; onText: (s: stri
           </p>
         </div>
       )}
+      <p className="t-label mt-2 font-normal text-ink-soft">{t("wispr_hint")}</p>
     </div>
   );
 }
