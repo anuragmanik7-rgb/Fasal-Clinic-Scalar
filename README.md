@@ -11,7 +11,7 @@
 You need only Docker (Docker Desktop on Windows/macOS). No API keys and no `.env` file are needed to start.
 
 ```bash
-git clone <this-repo-url> fasal-clinic
+git clone https://github.com/anuragmanik7-rgb/Fasal-Clinic-Scalar.git fasal-clinic
 cd fasal-clinic
 docker compose up --build
 ```
@@ -108,7 +108,8 @@ Fasal Clinic-Agentic-ET2026/
 ├── ui/
 │   └── app.py                 # Gradio web interface
 ├── tests/
-│   └── test_all.py            # 14-test compliance suite
+│   ├── test_all.py            # agents, compliance, utils
+│   └── test_voice.py          # voice intents and replies
 ├── docs/                      # Documentation
 ├── main.py                    # Application entry point
 ├── requirements.txt           # Python dependencies
@@ -166,7 +167,7 @@ python models/train_model.py --data_dir data/unified --epochs 50 --batch_size 32
 ## 🧪 Tests
 
 ```bash
-python -m pytest tests/test_all.py -v  # 14/14 passing
+python -m pytest tests -v  # 229 passed, 5 skipped (the skipped ones need a trained EfficientNet checkpoint)
 ```
 
 ## 🛡️ Compliance
@@ -179,7 +180,7 @@ All recommendations pass through a **deterministic** (non-LLM) compliance engine
 
 ## 👥 Team
 
-**ET AI Hackathon 2026** — Fasal Clinic Team
+**Build for Bharat (Scaler) 2026** — Fasal Clinic Team
 
 ---
 
