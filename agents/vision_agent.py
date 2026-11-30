@@ -409,6 +409,11 @@ def run_vision(state: dict[str, Any]) -> dict[str, Any]:
     #   2. OpenAI Vision (cloud, gpt-4o-mini)
     #   3. Ollama text (can't see images, uses user description + top3 guesses)
     #
+    # "rice_leaf_aug" is an unlabelled rice class from the training data, not a disease:
+    # let the AI look at the photo, and say "uncertain" if it cannot.
+    if label.endswith("_aug"):
+        force_fallback = True
+
     vision_fallback_result = None
     if confidence < VISION_FALLBACK_THRESHOLD or force_fallback:
         logger.info(f"Tier 1 confidence {confidence:.2f} < {VISION_FALLBACK_THRESHOLD} → AI Vision fallback")
@@ -556,7 +561,7 @@ def run_vision(state: dict[str, Any]) -> dict[str, Any]:
                 logger.warning(f"Ollama text OOD diagnosis failed: {e}")
 
     # ── Apply confidence threshold ───────────────────────────────────────
-    if confidence < CONFIDENCE_THRESHOLD and vision_fallback_result is None:
+    if (confidence < CONFIDENCE_THRESHOLD or label.endswith("_aug")) and vision_fallback_result is None:
         pred["original_label"] = label
         pred["label"] = "uncertain_detection"
         label = "uncertain_detection"
