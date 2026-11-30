@@ -2516,8 +2516,8 @@ for _code, _text in _PICK_PLACE.items():
 # what a reply can ask for (crop, place, photo) and crop names for the crop chips. Chhattisgarhi is in Devanagari.
 _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
     "en": {
-        "nav_ask": "Ask", "ask_title": "Ask by voice",
-        "ask_lead": "Tap the mic and speak in your language: crop prices, rain, watering or a sick crop.",
+        "nav_ask": "Ask", "ask_kicker": "Built for the farmers of India", "ask_title": "No typing. Just speak.",
+        "ask_lead": "Ask in your own language, not only English or Hindi, and hear the answer in your language. Mandi prices, rain, watering, a sick crop: all by voice.",
         "mic_start": "Tap the mic and speak", "mic_stop": "Tap again when you are done",
         "voice_listening": "Listening…", "voice_thinking": "Thinking…", "voice_speaking": "Speaking…",
         "voice_tap_to_talk": "Tap the mic to speak again",
@@ -2537,8 +2537,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "Soybean", "crop_tomato": "Tomato", "crop_potato": "Potato", "crop_onion": "Onion",
     },
     "hi": {
-        "nav_ask": "बोलें", "ask_title": "बोलकर पूछिए",
-        "ask_lead": "माइक दबाइए और अपनी भाषा में पूछिए: मंडी भाव, बारिश, सिंचाई या बीमार फसल।",
+        "nav_ask": "बोलें", "ask_kicker": "भारत के किसानों के लिए बना", "ask_title": "लिखना नहीं, बस बोलिए।",
+        "ask_lead": "अपनी भाषा में पूछिए, सिर्फ़ अंग्रेज़ी या हिंदी नहीं, और जवाब अपनी ही भाषा में सुनिए। मंडी भाव, बारिश, सिंचाई, बीमार फसल: सब बोलकर।",
         "mic_start": "माइक दबाइए और बोलिए", "mic_stop": "बात पूरी हो जाए तो फिर से दबाइए",
         "voice_listening": "सुन रहे हैं…", "voice_thinking": "सोच रहे हैं…", "voice_speaking": "बता रहे हैं…",
         "voice_tap_to_talk": "फिर से बोलने के लिए माइक दबाइए",
@@ -2558,8 +2558,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "सोयाबीन", "crop_tomato": "टमाटर", "crop_potato": "आलू", "crop_onion": "प्याज",
     },
     "hne": {
-        "nav_ask": "बोलव", "ask_title": "बोल के पूछव",
-        "ask_lead": "माइक ल दबावव अउ अपन भाखा म पूछव: मंडी भाव, पानी-बादर, सिंचाई धन बीमार फसल।",
+        "nav_ask": "बोलव", "ask_kicker": "भारत के किसान मन बर बने", "ask_title": "लिखे के जरूरत नइ, बस बोलव।",
+        "ask_lead": "अपन भाखा म पूछव, सिरिफ अंगरेजी धन हिंदी नइ, अउ जवाब अपने भाखा म सुनव। मंडी भाव, पानी-बादर, सिंचाई, बीमार फसल: सब्बो बोल के।",
         "mic_start": "माइक दबावव अउ बोलव", "mic_stop": "गोठ पूरा होगे त फेर दबावव",
         "voice_listening": "सुनत हन…", "voice_thinking": "सोचत हन…", "voice_speaking": "बतावत हन…",
         "voice_tap_to_talk": "फेर बोले बर माइक दबावव",
@@ -2579,8 +2579,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "सोयाबीन", "crop_tomato": "पताल", "crop_potato": "आलू", "crop_onion": "गोंदली",
     },
     "mr": {
-        "nav_ask": "बोला", "ask_title": "बोलून विचारा",
-        "ask_lead": "माइक दाबा आणि तुमच्या भाषेत विचारा: बाजारभाव, पाऊस, पाणी देणे किंवा आजारी पीक.",
+        "nav_ask": "बोला", "ask_kicker": "भारतातील शेतकऱ्यांसाठी", "ask_title": "लिहायची गरज नाही, फक्त बोला.",
+        "ask_lead": "तुमच्या भाषेत विचारा, फक्त इंग्रजी किंवा हिंदी नाही, आणि उत्तरही तुमच्याच भाषेत ऐका. बाजारभाव, पाऊस, पाणी, आजारी पीक: सगळं बोलून.",
         "mic_start": "माइक दाबा आणि बोला", "mic_stop": "बोलून झाल्यावर पुन्हा दाबा",
         "voice_listening": "ऐकत आहोत…", "voice_thinking": "विचार करत आहोत…", "voice_speaking": "सांगत आहोत…",
         "voice_tap_to_talk": "पुन्हा बोलण्यासाठी माइक दाबा",
@@ -2600,8 +2600,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "सोयाबीन", "crop_tomato": "टोमॅटो", "crop_potato": "बटाटा", "crop_onion": "कांदा",
     },
     "bn": {
-        "nav_ask": "বলুন", "ask_title": "বলে জিজ্ঞেস করুন",
-        "ask_lead": "মাইক টিপুন আর নিজের ভাষায় জিজ্ঞেস করুন: বাজারদর, বৃষ্টি, সেচ বা অসুস্থ ফসল।",
+        "nav_ask": "বলুন", "ask_kicker": "ভারতের কৃষকদের জন্য তৈরি", "ask_title": "লিখতে হবে না, শুধু বলুন।",
+        "ask_lead": "নিজের ভাষায় জিজ্ঞেস করুন, শুধু ইংরেজি বা হিন্দি নয়, আর উত্তর শুনুন নিজের ভাষাতেই। বাজারদর, বৃষ্টি, সেচ, অসুস্থ ফসল: সবই বলে।",
         "mic_start": "মাইক টিপে কথা বলুন", "mic_stop": "বলা শেষ হলে আবার টিপুন",
         "voice_listening": "শুনছি…", "voice_thinking": "ভাবছি…", "voice_speaking": "বলছি…",
         "voice_tap_to_talk": "আবার বলতে মাইক টিপুন",
@@ -2621,8 +2621,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "সয়াবিন", "crop_tomato": "টমেটো", "crop_potato": "আলু", "crop_onion": "পেঁয়াজ",
     },
     "or": {
-        "nav_ask": "କୁହନ୍ତୁ", "ask_title": "କହି ପଚାରନ୍ତୁ",
-        "ask_lead": "ମାଇକ ଦବାନ୍ତୁ ଓ ନିଜ ଭାଷାରେ ପଚାରନ୍ତୁ: ବଜାର ଦର, ବର୍ଷା, ଜଳସେଚନ କିମ୍ବା ରୋଗୀ ଫସଲ।",
+        "nav_ask": "କୁହନ୍ତୁ", "ask_kicker": "ଭାରତର କୃଷକଙ୍କ ପାଇଁ ତିଆରି", "ask_title": "ଲେଖିବା ଦରକାର ନାହିଁ, କେବଳ କୁହନ୍ତୁ।",
+        "ask_lead": "ନିଜ ଭାଷାରେ ପଚାରନ୍ତୁ, କେବଳ ଇଂରାଜୀ କିମ୍ବା ହିନ୍ଦୀ ନୁହେଁ, ଓ ଉତ୍ତର ନିଜ ଭାଷାରେ ପାଆନ୍ତୁ। ବଜାର ଦର, ବର୍ଷା, ଜଳସେଚନ, ରୋଗୀ ଫସଲ: ସବୁ କହି।",
         "mic_start": "ମାଇକ ଦବାଇ କୁହନ୍ତୁ", "mic_stop": "କହିସାରିଲେ ପୁଣି ଦବାନ୍ତୁ",
         "voice_listening": "ଶୁଣୁଛୁ…", "voice_thinking": "ଭାବୁଛୁ…", "voice_speaking": "କହୁଛୁ…",
         "voice_tap_to_talk": "ପୁଣି କହିବାକୁ ମାଇକ ଦବାନ୍ତୁ",
@@ -2642,8 +2642,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "ସୋୟାବିନ", "crop_tomato": "ଟମାଟୋ", "crop_potato": "ଆଳୁ", "crop_onion": "ପିଆଜ",
     },
     "pa": {
-        "nav_ask": "ਬੋਲੋ", "ask_title": "ਬੋਲ ਕੇ ਪੁੱਛੋ",
-        "ask_lead": "ਮਾਈਕ ਦਬਾਓ ਅਤੇ ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਪੁੱਛੋ: ਮੰਡੀ ਭਾਅ, ਮੀਂਹ, ਸਿੰਚਾਈ ਜਾਂ ਬਿਮਾਰ ਫ਼ਸਲ।",
+        "nav_ask": "ਬੋਲੋ", "ask_kicker": "ਭਾਰਤ ਦੇ ਕਿਸਾਨਾਂ ਲਈ ਬਣਿਆ", "ask_title": "ਲਿਖਣ ਦੀ ਲੋੜ ਨਹੀਂ, ਬੱਸ ਬੋਲੋ।",
+        "ask_lead": "ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਪੁੱਛੋ, ਸਿਰਫ਼ ਅੰਗਰੇਜ਼ੀ ਜਾਂ ਹਿੰਦੀ ਨਹੀਂ, ਅਤੇ ਜਵਾਬ ਆਪਣੀ ਹੀ ਭਾਸ਼ਾ ਵਿੱਚ ਸੁਣੋ। ਮੰਡੀ ਭਾਅ, ਮੀਂਹ, ਸਿੰਚਾਈ, ਬਿਮਾਰ ਫ਼ਸਲ: ਸਭ ਬੋਲ ਕੇ।",
         "mic_start": "ਮਾਈਕ ਦਬਾਓ ਅਤੇ ਬੋਲੋ", "mic_stop": "ਗੱਲ ਪੂਰੀ ਹੋਣ ਤੇ ਫਿਰ ਦਬਾਓ",
         "voice_listening": "ਸੁਣ ਰਹੇ ਹਾਂ…", "voice_thinking": "ਸੋਚ ਰਹੇ ਹਾਂ…", "voice_speaking": "ਦੱਸ ਰਹੇ ਹਾਂ…",
         "voice_tap_to_talk": "ਫਿਰ ਬੋਲਣ ਲਈ ਮਾਈਕ ਦਬਾਓ",
@@ -2663,8 +2663,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "ਸੋਇਆਬੀਨ", "crop_tomato": "ਟਮਾਟਰ", "crop_potato": "ਆਲੂ", "crop_onion": "ਪਿਆਜ਼",
     },
     "gu": {
-        "nav_ask": "બોલો", "ask_title": "બોલીને પૂછો",
-        "ask_lead": "માઇક દબાવો અને તમારી ભાષામાં પૂછો: બજાર ભાવ, વરસાદ, પિયત કે બીમાર પાક.",
+        "nav_ask": "બોલો", "ask_kicker": "ભારતના ખેડૂતો માટે બનેલું", "ask_title": "લખવાની જરૂર નથી, બસ બોલો.",
+        "ask_lead": "તમારી ભાષામાં પૂછો, ફક્ત અંગ્રેજી કે હિન્દી નહીં, અને જવાબ તમારી જ ભાષામાં સાંભળો. બજાર ભાવ, વરસાદ, પિયત, બીમાર પાક: બધું બોલીને.",
         "mic_start": "માઇક દબાવીને બોલો", "mic_stop": "વાત પૂરી થાય એટલે ફરી દબાવો",
         "voice_listening": "સાંભળીએ છીએ…", "voice_thinking": "વિચારીએ છીએ…", "voice_speaking": "કહીએ છીએ…",
         "voice_tap_to_talk": "ફરી બોલવા માઇક દબાવો",
@@ -2684,8 +2684,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "સોયાબીન", "crop_tomato": "ટામેટા", "crop_potato": "બટાકા", "crop_onion": "ડુંગળી",
     },
     "kn": {
-        "nav_ask": "ಮಾತಾಡಿ", "ask_title": "ಮಾತನಾಡಿ ಕೇಳಿ",
-        "ask_lead": "ಮೈಕ್ ಒತ್ತಿ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಕೇಳಿ: ಮಾರುಕಟ್ಟೆ ಬೆಲೆ, ಮಳೆ, ನೀರಾವರಿ ಅಥವಾ ರೋಗ ಬಂದ ಬೆಳೆ.",
+        "nav_ask": "ಮಾತಾಡಿ", "ask_kicker": "ಭಾರತದ ರೈತರಿಗಾಗಿ ರೂಪಿಸಲಾಗಿದೆ", "ask_title": "ಬರೆಯಬೇಕಿಲ್ಲ, ಸುಮ್ಮನೆ ಮಾತಾಡಿ.",
+        "ask_lead": "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲೇ ಕೇಳಿ, ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಹಿಂದಿ ಮಾತ್ರವಲ್ಲ, ಉತ್ತರವನ್ನೂ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲೇ ಕೇಳಿ. ಮಾರುಕಟ್ಟೆ ಬೆಲೆ, ಮಳೆ, ನೀರಾವರಿ, ರೋಗ ಬಂದ ಬೆಳೆ: ಎಲ್ಲವೂ ಮಾತಿನಲ್ಲೇ.",
         "mic_start": "ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ", "mic_stop": "ಮಾತು ಮುಗಿದ ಮೇಲೆ ಮತ್ತೆ ಒತ್ತಿ",
         "voice_listening": "ಕೇಳುತ್ತಿದ್ದೇವೆ…", "voice_thinking": "ಯೋಚಿಸುತ್ತಿದ್ದೇವೆ…", "voice_speaking": "ಹೇಳುತ್ತಿದ್ದೇವೆ…",
         "voice_tap_to_talk": "ಮತ್ತೆ ಮಾತನಾಡಲು ಮೈಕ್ ಒತ್ತಿ",
@@ -2705,8 +2705,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "ಸೋಯಾಬೀನ್", "crop_tomato": "ಟೊಮೇಟೊ", "crop_potato": "ಆಲೂಗಡ್ಡೆ", "crop_onion": "ಈರುಳ್ಳಿ",
     },
     "te": {
-        "nav_ask": "అడగండి", "ask_title": "మాట్లాడి అడగండి",
-        "ask_lead": "మైక్ నొక్కి మీ భాషలో అడగండి: మార్కెట్ ధర, వర్షం, నీటి తడి లేదా తెగులు వచ్చిన పంట.",
+        "nav_ask": "అడగండి", "ask_kicker": "భారత రైతుల కోసం తయారైంది", "ask_title": "రాయాల్సిన పని లేదు, మాట్లాడితే చాలు.",
+        "ask_lead": "మీ భాషలోనే అడగండి, ఇంగ్లీష్ లేదా హిందీ మాత్రమే కాదు, సమాధానాన్ని కూడా మీ భాషలోనే వినండి. మార్కెట్ ధర, వర్షం, నీటి తడి, తెగులు వచ్చిన పంట: అన్నీ మాటలతోనే.",
         "mic_start": "మైక్ నొక్కి మాట్లాడండి", "mic_stop": "మాట్లాడటం అయ్యాక మళ్ళీ నొక్కండి",
         "voice_listening": "వింటున్నాం…", "voice_thinking": "ఆలోచిస్తున్నాం…", "voice_speaking": "చెబుతున్నాం…",
         "voice_tap_to_talk": "మళ్ళీ మాట్లాడటానికి మైక్ నొక్కండి",
@@ -2726,8 +2726,8 @@ _WEB_STRINGS_VOICE: dict[str, dict[str, str]] = {
         "crop_soybean": "సోయాబీన్", "crop_tomato": "టమాట", "crop_potato": "బంగాళాదుంప", "crop_onion": "ఉల్లి",
     },
     "ta": {
-        "nav_ask": "பேசுங்க", "ask_title": "பேசிக் கேளுங்கள்",
-        "ask_lead": "மைக்கை அழுத்தி உங்கள் மொழியில் கேளுங்கள்: சந்தை விலை, மழை, நீர்ப்பாசனம் அல்லது நோயுற்ற பயிர்.",
+        "nav_ask": "பேசுங்க", "ask_kicker": "இந்திய விவசாயிகளுக்காக உருவானது", "ask_title": "எழுத வேண்டாம், பேசினால் போதும்.",
+        "ask_lead": "உங்கள் மொழியிலேயே கேளுங்கள், ஆங்கிலம் அல்லது இந்தி மட்டும் அல்ல, பதிலையும் உங்கள் மொழியிலேயே கேளுங்கள். சந்தை விலை, மழை, நீர்ப்பாசனம், நோயுற்ற பயிர்: எல்லாம் பேச்சிலேயே.",
         "mic_start": "மைக்கை அழுத்திப் பேசுங்கள்", "mic_stop": "பேசி முடித்ததும் மீண்டும் அழுத்துங்கள்",
         "voice_listening": "கேட்கிறோம்…", "voice_thinking": "யோசிக்கிறோம்…", "voice_speaking": "சொல்கிறோம்…",
         "voice_tap_to_talk": "மீண்டும் பேச மைக்கை அழுத்துங்கள்",

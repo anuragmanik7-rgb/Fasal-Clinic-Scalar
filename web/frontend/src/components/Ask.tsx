@@ -325,6 +325,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
   return (
     <section aria-labelledby="sec-ask" className="grid grid-cols-1 gap-x-10 gap-y-8 pt-6 lg:grid-cols-12 lg:pt-10">
       <div className="min-w-0 lg:col-span-7">
+        <p className="t-label mb-2 font-semibold uppercase tracking-wide text-haldi">{t("ask_kicker")}</p>
         <h1 id="sec-ask" ref={headingRef} tabIndex={-1} className="t-display focus-quiet">
           {t("ask_title")}
         </h1>
