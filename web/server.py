@@ -1047,9 +1047,12 @@ def create_app(
             return {"error": "empty_audio"}
 
         whisper_lang = "en"
+        script_hint = ""  # the language's own name in its script: keeps e.g. Kannada out of Telugu letters
         try:
             info = importlib.import_module("utils.i18n").get_language(lang) or {}
             whisper_lang = info.get("whisper") or ""
+            if (lang or "en") != "en":
+                script_hint = str(info.get("native") or "")
         except Exception as e:  # noqa: BLE001
             logger.warning(f"Whisper language lookup failed for {lang!r}: {e}")
             whisper_lang = (lang or "en").split("-")[0]
@@ -1065,6 +1068,8 @@ def create_app(
             form = {"model": stt_model, "response_format": "json"}
             if whisper_lang:
                 form["language"] = whisper_lang
+            if script_hint:
+                form["prompt"] = script_hint
             resp = requests.post(
                 OPENAI_TRANSCRIBE_URL, data=form, files={"file": (filename, data, content_type)},
                 headers={"Authorization": f"Bearer {openai_key}", "User-Agent": USER_AGENT,
