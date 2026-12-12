@@ -629,10 +629,34 @@ def _llm_available(genai: Any | None) -> bool:
     return value
 
 
-def _tts_save(text: str, tts_lang: str, path: Path) -> None:
+_FALLBACK_STATE: dict[str, Any] = {}
+
+
+def _tts_save(text: str, tts_lang: str, path: Path, slow: bool = False) -> None:
     from gtts import gTTS
 
-    gTTS(text=text, lang=tts_lang, slow=False).save(str(path))
+    gTTS(text=text, lang=tts_lang, slow=slow).save(str(path))
+
+
+OPENAI_SPEECH_URL = "https://api.openai.com/v1/audio/speech"
+
+
+def _openai_tts_save(text: str, path: Path, slow: bool = False) -> None:
+    """Second voice: OpenAI speech when gTTS fails (rate limit, network) or has no voice for the language."""
+    import requests
+
+    key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("no OpenAI key")
+    body = {"model": os.getenv("OPENAI_TTS_MODEL", "").strip() or "gpt-4o-mini-tts", "voice": "alloy",
+            "input": text[:1500], "response_format": "mp3",
+            "instructions": "Speak warmly and clearly, like a village agriculture officer."
+                            + (" Speak slowly." if slow else "")}
+    resp = requests.post(OPENAI_SPEECH_URL, json=body, timeout=30,
+                         headers={"Authorization": f"Bearer {key}", "User-Agent": USER_AGENT})
+    if resp.status_code != 200 or not resp.content:
+        raise RuntimeError(f"OpenAI speech HTTP {resp.status_code}")
+    path.write_bytes(resp.content)
 
 
 def _prune_voice_files(out: Path, keep: int = VOICE_KEEP_FILES) -> None:
@@ -644,7 +668,7 @@ def _prune_voice_files(out: Path, keep: int = VOICE_KEEP_FILES) -> None:
         logger.warning(f"Voice file cleanup failed: {e}")
 
 
-def _voice_audio(text: str, lang: str) -> str | None:
+def _voice_audio(text: str, lang: str, slow: bool = False) -> str | None:
     """gTTS of the reply as models/outputs/voice_<id>.mp3 -> "/files/<name>"; None if TTS fails.
     Same voices as the output agent (utils.i18n "tts": Chhattisgarhi reads with Hindi, Odia has none)."""
     if not text:
@@ -653,21 +677,26 @@ def _voice_audio(text: str, lang: str) -> str | None:
         tts_lang = importlib.import_module("utils.i18n").get_language(lang).get("tts")
     except Exception:  # noqa: BLE001
         tts_lang = "hi" if lang == "hne" else (lang or "en")
-    if not tts_lang:
-        return None
     out = outputs_dir()
     path = out / f"{VOICE_FILE_PREFIX}{uuid.uuid4().hex[:16]}.mp3"
-    try:
-        out.mkdir(parents=True, exist_ok=True)
-        _tts_save(text, tts_lang, path)
-        if not path.is_file() or path.stat().st_size == 0:
-            raise RuntimeError("no audio written")
-    except Exception as e:  # noqa: BLE001
-        logger.warning(f"Voice TTS failed ({tts_lang}): {e}")
+    out.mkdir(parents=True, exist_ok=True)
+    engines = ([("gtts", lambda: _tts_save(text, tts_lang, path, slow=True) if slow else _tts_save(text, tts_lang, path))] if tts_lang else []) + \
+        [("openai", lambda: _openai_tts_save(text, path, slow))]
+    for name, speak in engines:  # gTTS -> OpenAI speech -> text only (the app still shows the words)
         try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            pass
+            speak()
+            if not path.is_file() or path.stat().st_size == 0:
+                raise RuntimeError("no audio written")
+            _FALLBACK_STATE["tts_last"] = name
+            break
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Voice TTS {name} failed ({tts_lang or lang}): {e}")
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+    else:
+        _FALLBACK_STATE["tts_last"] = "text_only"
         return None
     _prune_voice_files(out)
     return f"/files/{path.name}"
@@ -705,6 +734,21 @@ def _collect_diagnosis(
             logger.error(f"Voice diagnose timed out after {timeout:.0f}s")
         return None
     return build_result(box["state"], elapsed=time.monotonic() - t0, has_image=has_image)
+
+
+_REPEAT_RE = re.compile(
+    r"\brepeat\b|say (?:it|that) again|again,? slowly|slowly|didn'?t (?:understand|get)|"
+    r"फिर से (?:बोल|बता|सुना)|दोबारा (?:बोल|बता|सुना)|धीरे (?:बोल|बता)|समझ नहीं आया|समझ नही आया|"
+    r"phir se bol|dobara bol|dheere bol|samajh nahi aaya|फेर से बोल|धीरे-धीरे|"
+    r"पुन्हा सांग|हळू सांग|समजले नाही|ಮತ್ತೆ ಹೇಳಿ|ನಿಧಾನವಾಗಿ|ಅರ್ಥ ಆಗಲಿಲ್ಲ|మళ్ళీ చెప్ప|నెమ్మదిగా|అర్థం కాలేదు|"
+    r"மீண்டும் சொல்|மெதுவாக|புரியவில்லை", re.I)
+
+
+def _last_assistant(history: Any) -> str | None:
+    for m in reversed(history if isinstance(history, list) else []):
+        if isinstance(m, dict) and str(m.get("role") or "") in ("assistant", "app", "bot") and _text(m.get("content")):
+            return str(m["content"])[:1500]
+    return None
 
 
 def _voice_history(history: Any) -> list[dict[str, str]]:
@@ -773,6 +817,14 @@ def voice_turn(
     genai = _genai_module()
     llm = _llm_available(genai)
 
+    last_answer = _last_assistant(body.get("history"))
+    if last_answer and _REPEAT_RE.search(text) and len(text.split()) <= 7:
+        # "फिर से बोलो" / "say it slowly": the same answer again, slower
+        logger.info("Voice turn: repeat, slowly")
+        return {"intent": "repeat", "slots": {}, "reply": last_answer,
+                "audio": _voice_audio(last_answer, lang, slow=True), "need": None, "card": None, "goto": None,
+                "context": body.get("context") if isinstance(body.get("context"), dict) else {}, "ai": False}
+
     u = vi.understand(text, lang, state=body.get("state"), district=body.get("district"),
                       context=body.get("context"), history=body.get("history"), crop=body.get("crop"),
                       use_llm=llm)
@@ -815,8 +867,22 @@ def voice_turn(
         if answer and not answer.startswith(("Unable to process", "AI not available")):
             chat_answer = answer
 
+    also = u.get("also")
+    two = bool(also and need is None and also in VOICE_CARD_TYPES and intent not in ("unclear", "diagnose"))
+    # With two questions, each answer is worded from its own facts (else the first one apologises for the second)
     reply, worded = vr.compose(intent, slots, lang, need=need, data=card["data"] if card else None,
-                               question=text, use_llm=llm, chat_answer=chat_answer)
+                               question="" if two else text, use_llm=llm, chat_answer=chat_answer)
+    if two:
+        # "भाव भी बताओ और बारिश भी": answer both, one after the other
+        try:
+            data2 = _voice_card(also, slots, lang, stream_fn, timeout, text)
+            # Worded from its own facts only (the full two-part question would make the wording mix them up)
+            reply2, worded2 = vr.compose(also, slots, lang, need=None, data=jsonable(data2) if data2 else None,
+                                         question="", use_llm=llm and vr.template_lang(lang) != lang)
+            if reply2:
+                reply, worded = f"{reply} {reply2}", worded or worded2
+        except Exception as e:  # noqa: BLE001 - the first answer still stands
+            logger.warning(f"Voice second question ({also}) failed: {e}")
     return {
         "intent": intent,
         "slots": slots,
@@ -912,6 +978,18 @@ def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> 
     except Exception as e:  # noqa: BLE001
         logger.error(f"WhatsApp transcription failed: {type(e).__name__}")
         return None
+
+
+def _shown_languages(languages: Any, shown: list[str] | None) -> Any:
+    """The languages the app offers, in the finale's order (all of them if the list doesn't fit)."""
+    try:
+        if not shown:
+            return languages
+        by_code = {l["code"]: l for l in languages}
+        picked = [by_code[c] for c in shown if c in by_code]
+        return picked or languages
+    except (TypeError, KeyError):
+        return languages
 
 
 def _echo_of_hint(text: str, hint: str | None) -> bool:
@@ -1019,9 +1097,11 @@ def create_app(
             i18n = importlib.import_module("utils.i18n")
             locations = importlib.import_module("utils.locations")
             payload = {
-                "languages": i18n.LANGUAGES,
+                "languages": _shown_languages(i18n.LANGUAGES, getattr(locations, "SHOWN_LANGUAGES", None)),
+                "more_languages_soon": True,
                 "strings": i18n.WEB_STRINGS,
-                "states": locations.INDIAN_LOCATIONS,
+                "states": locations.shown_locations() if hasattr(locations, "shown_locations")
+                else locations.INDIAN_LOCATIONS,
                 "season": season_info(),
             }
         except (ImportError, AttributeError) as e:
@@ -1198,6 +1278,56 @@ def create_app(
         stt = bool(os.getenv("OPENAI_API_KEY", "").strip())  # read after genai_handler loaded .env
         stt_model = (os.getenv("OPENAI_TRANSCRIBE_MODEL", "").strip() or "gpt-4o-mini-transcribe") if stt else None
         return {"stt": stt, "llm": llm, "tts": True, "stt_model": stt_model, "llm_model": llm_model}
+
+    @app.get("/api/fallbacks")
+    def fallbacks():
+        """Every layer's backup chain and which link is live right now (docs/FALLBACKS.md). No network calls."""
+        genai = _genai_module()
+        llm = _llm_available(genai)
+        openai_key = bool(os.getenv("OPENAI_API_KEY", "").strip())
+        live = {}
+        try:
+            lp = importlib.import_module("utils.live_prices")
+            live = {"key": lp.enabled(), "paused": time.time() < getattr(lp, "_down_until", 0.0),
+                    "saved_sets": len(list(lp.CACHE_DIR.glob("live_*.json"))) if lp.CACHE_DIR.exists() else 0}
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            from agents import vision_agent as va
+            vision = va._ENGINE_TYPE or "loads on first photo"
+        except Exception:  # noqa: BLE001
+            vision = "unavailable"
+
+        def layer(name: str, chain: list[str], active: str) -> dict[str, Any]:
+            return {"layer": name, "chain": chain, "active": active}
+
+        return {"layers": [
+            layer("Speech to text", ["OpenAI gpt-4o-mini-transcribe", "Type or Wispr Flow box", "Tap a suggested question"],
+                  "OpenAI gpt-4o-mini-transcribe" if openai_key else "Type or Wispr Flow box"),
+            layer("Understanding the question", ["LLM intent + slots (JSON, validated)", "Keyword rules in 11 languages"],
+                  "LLM intent + slots (JSON, validated)" if llm else "Keyword rules in 11 languages"),
+            layer("Safety", ["Distress phrases (rules) OR LLM flag -> fixed helpline script",
+                             "Banned-pesticide filter on every answer", "Pesticide dose guardrail"], "all on"),
+            layer("Wording the answer", ["LLM rewording, checked: no new numbers, no banned chemicals",
+                                         "Fixed templates (en, hi, mr, hne) + translation"],
+                  "LLM rewording" if llm else "Fixed templates"),
+            layer("Mandi prices", ["Live AGMARKNET (data.gov.in), today", "Last saved live prices",
+                                   "All-India live price", "CEDA history + bundled snapshot", "MSP + Kisan Call Centre"],
+                  "Live AGMARKNET" if live.get("key") and not live.get("paused") else
+                  ("Last saved live prices" if live.get("saved_sets") else "CEDA history + bundled snapshot")),
+            layer("Weather", ["Open-Meteo forecast (1 h cache)", "Last saved forecast", "Say it's unavailable + helpline"],
+                  "Open-Meteo forecast"),
+            layer("Place", ["Picked or spoken district", "Village lookup (Open-Meteo geocoder, 10 states)",
+                            "Ask for the district once"], "Picked or spoken district"),
+            layer("Leaf check", ["AI plant check (gpt-4o-mini, low detail)", "Colour rules"],
+                  "AI plant check" if openai_key else "Colour rules"),
+            layer("Disease", ["On-device image model", "AI vision when unsure", "Say 'not sure' + send a clearer photo / KVK"],
+                  str(vision)),
+            layer("Voice reply", ["gTTS", "OpenAI speech", "Text on screen"],
+                  {"gtts": "gTTS", "openai": "OpenAI speech", "text_only": "Text on screen"}.get(
+                      _FALLBACK_STATE.get("tts_last", "gtts"), "gTTS")),
+            layer("Whole request", ["Answer", "Safe 'please say it again' reply (never an error screen)"], "Answer"),
+        ]}
 
     @app.get("/api/voice/welcome")
     def voice_welcome(lang: str = "en"):

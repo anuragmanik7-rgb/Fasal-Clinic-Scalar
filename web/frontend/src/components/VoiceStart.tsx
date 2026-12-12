@@ -61,6 +61,7 @@ export function VoiceStart({ onStart, onType, onLang }: Props) {
                 </li>
               ))}
             </ul>
+            {meta.more_languages_soon && <p className="mt-2 text-[14px] text-ink-soft">{t("vs_more")}</p>}
           </div>
         )}
 

@@ -84,6 +84,17 @@ DISTRICT_COORDS: dict[str, tuple[float, float]] = {
     "Thrissur": (10.53, 76.21),
 }
 
+# Shown in the app for the finale: live mandi prices are strongest here (others still answer via fallbacks)
+SUPPORTED_STATES = ["Karnataka", "Chhattisgarh", "Maharashtra", "Telangana", "Andhra Pradesh", "Tamil Nadu",
+                    "Madhya Pradesh", "Uttar Pradesh", "Gujarat", "Rajasthan"]
+# Languages offered up front; the rest of the 11 stay in the API and come back to the app later
+SHOWN_LANGUAGES = ["en", "hi", "kn", "mr", "te", "ta", "hne"]
+
+
+def shown_locations() -> dict[str, list[str]]:
+    return {s: INDIAN_LOCATIONS[s] for s in SUPPORTED_STATES if s in INDIAN_LOCATIONS}
+
+
 # Used only when a district is unknown (kept from the classic UI's old fallback).
 DEFAULT_DISTRICT = "Davangere"
 DEFAULT_COORDS: tuple[float, float] = DISTRICT_COORDS[DEFAULT_DISTRICT]
@@ -111,5 +122,8 @@ __all__ = [
     "DEFAULT_DISTRICT",
     "DEFAULT_COORDS",
     "find_coords",
+    "SUPPORTED_STATES",
+    "SHOWN_LANGUAGES",
+    "shown_locations",
     "get_coords",
 ]

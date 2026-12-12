@@ -320,7 +320,7 @@ def test_verdict_below_msp():
 
 def test_verdict_kg_conversion():
     v = md.fair_price_verdict(advice_for("tomato", price=1700), 20)  # Rs 20/kg
-    assert v["price"] == 2000 and v["offer_unit"] == "kg" and v["verdict"] == "fair"
+    assert v["price"] == 2000 and v["offer_unit"] == "kg" and v["verdict"] == "above"
     v = md.fair_price_verdict(advice_for("tomato", price=1700), 12)  # Rs 12/kg = 1200/q
     assert v["price"] == 1200 and v["verdict"] == "low"
     # crashed tomato: Rs 150 is per quintal, not per kg
@@ -368,3 +368,13 @@ def test_state_spellings():
     assert lp.state_names("Kerala")[0] == "Keralam"
     assert lp.state_names("Jammu & Kashmir") == ["Jammu and Kashmir"]
     assert lp.state_names("Karnataka") == ["Karnataka"]
+
+
+def test_verdict_above_market_and_fair_band():
+    assert md.fair_price_verdict(advice_for("tomato", price=1700), 10000)["verdict"] == "above"
+    assert md.fair_price_verdict(advice_for("tomato", price=1700), 1800)["verdict"] == "fair"
+
+
+def test_lowball_offer_is_not_read_as_per_kg():
+    v = md.fair_price_verdict(advice_for("tomato", price=2430), 50)
+    assert v["offer_unit"] == "quintal" and v["verdict"] == "low"

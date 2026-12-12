@@ -22,6 +22,7 @@ export interface Season {
 }
 export interface Meta {
   languages: Language[];
+  more_languages_soon?: boolean;
   strings: Record<string, Strings>;
   states: Record<string, string[]>;
   season: Season | null;
@@ -250,7 +251,7 @@ export interface VoiceStatus {
   stt_model?: string | null;
   llm_model?: string | null;
 }
-export type VoiceIntent = "diagnose" | "photo" | "market" | "weather" | "water" | "loss" | "helpline" | "chat" | "unclear";
+export type VoiceIntent = "diagnose" | "photo" | "market" | "weather" | "water" | "loss" | "helpline" | "chat" | "unclear" | "distress" | "repeat";
 /** What the last reply knew (crop, place, last intent); sent back unchanged with the next turn. */
 export interface VoiceContext {
   crop?: string | null;

@@ -477,3 +477,16 @@ def test_weather_without_days_is_never_silent():
     empty = {"available": True, "days": [], "alerts": [], "irrigation": {}}
     assert vr.draft_reply("weather", {}, "hi", data=empty)[0] == vr.PHRASES["hi"]["weather_unavailable"]
     assert vr.draft_reply("water", {"crop": "wheat"}, "mr", data=empty)[0] == vr.PHRASES["mr"]["weather_unavailable"]
+
+
+def test_dose_guard_and_repeat(outputs, domain):
+    from utils import voice_replies as vr
+    assert vr.asks_dose_up("दवा डबल डाल दूं तो जल्दी असर करेगा?")
+    assert vr.asks_dose_up("can I spray double dose of pesticide")
+    assert not vr.asks_dose_up("double the price?")
+    reply, _ = vr.compose("chat", {}, "hi", question="दवा डबल डाल दूं तो जल्दी असर करेगा?")
+    assert "लेबल" in reply and "1800-180-1551" in reply
+    client = make_client()
+    body = client.post("/api/voice", json={"text": "फिर से बोलो", "lang": "hi", "history": [
+        {"role": "farmer", "content": "धान का भाव"}, {"role": "assistant", "content": "रायपुर में धान 2430 रुपये।"}]}).json()
+    assert body["intent"] == "repeat" and body["reply"] == "रायपुर में धान 2430 रुपये।"

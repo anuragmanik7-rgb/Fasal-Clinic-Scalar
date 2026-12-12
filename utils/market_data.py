@@ -622,6 +622,7 @@ def market_summary(advice: dict[str, Any] | None) -> dict[str, Any]:
 
 
 FAIR_SHARE = 0.97          # an offer within 3% of today's price is fair
+ABOVE_SHARE = 1.10         # more than 10% over today's price is "above market"
 BETTER_MIN_GAIN = 50       # Rs/quintal a better mandi must beat both the offer and the reference by
 KG_BELOW = 200             # offers under this may be Rs/kg
 
@@ -631,7 +632,10 @@ def _offer_per_quintal(offer: float, ref: float) -> tuple[float, str]:
     under Rs 200 is read as Rs/kg (x100) when that lands closer to today's price than the
     number as Rs/quintal does: Rs 20 for tomato at Rs 1700/q -> Rs 2000/q, but Rs 150 when
     tomato has crashed to Rs 300/q stays Rs 150/q."""
-    if offer < KG_BELOW and abs(math.log(offer * 100 / ref)) < abs(math.log(offer / ref)):
+    # ...and only when the per-kg reading is plausible (0.5x-1.6x today's price): a "Rs 50" offer for
+    # Rs 2430 paddy is a lowball per quintal, not Rs 5000/q
+    if offer < KG_BELOW and 0.5 <= offer * 100 / ref <= 1.6 \
+            and abs(math.log(offer * 100 / ref)) < abs(math.log(offer / ref)):
         return offer * 100, "kg"
     return offer, "quintal"
 
@@ -642,7 +646,7 @@ def fair_price_verdict(advice: dict[str, Any] | None, offer: float | int | None)
     {"price": offer in Rs/quintal, "offer_unit": "quintal"|"kg" (as the farmer said it),
      "reference": today's price, "reference_place": district or state, "as_of": its date,
      "verdict": "below_msp" (MSP crop, offer under MSP: sell at a procurement centre)
-              | "fair" (offer >= 97% of reference) | "low",
+              | "above" (offer > 110% of reference) | "fair" (offer >= 97% of reference) | "low",
      "gap": reference - offer (Rs, negative when the offer is above), "pct": the same in %,
      "msp": MSP or None, "better": {market, district, price, gain} or None}
     "better" is the best mandi (or the highest listed market) when it pays at least Rs 50
@@ -659,6 +663,8 @@ def fair_price_verdict(advice: dict[str, Any] | None, offer: float | int | None)
     msp = _num(advice.get("msp")) if crop in MSP_CROPS else None
     if msp and price < msp:
         verdict = "below_msp"
+    elif price > ABOVE_SHARE * ref:
+        verdict = "above"  # more than today's rate: a good deal if it's real ("₹10,000, right?")
     elif price >= FAIR_SHARE * ref:
         verdict = "fair"
     else:

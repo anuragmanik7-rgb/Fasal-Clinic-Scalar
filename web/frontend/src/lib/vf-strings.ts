@@ -4,6 +4,7 @@
 type Table = Record<string, string>;
 
 const en: Table = {
+  vs_more: "More Indian languages coming soon.",
   vs_tap: "Tap to start",
   vs_sub: "Speak in your language. Fasal Clinic listens and answers out loud.",
   vs_lang: "Your language",
@@ -46,6 +47,7 @@ const en: Table = {
 };
 
 const hi: Table = {
+  vs_more: "और भारतीय भाषाएँ जल्द आ रही हैं।",
   vs_tap: "शुरू करने के लिए दबाएँ",
   vs_sub: "अपनी भाषा में बोलिए। फसल क्लिनिक सुनेगा और बोलकर जवाब देगा।",
   vs_lang: "आपकी भाषा",
@@ -87,6 +89,7 @@ const hi: Table = {
 };
 
 const hne: Table = {
+  vs_more: "अउ भारतीय भाखा जल्दी आवत हे।",
   vs_tap: "सुरू करे बर दबावव",
   vs_sub: "अपन भाखा म बोलव। फसल क्लिनिक सुनही अउ बोल के जवाब दिही।",
   vs_lang: "तुंहर भाखा",
@@ -128,6 +131,7 @@ const hne: Table = {
 };
 
 const mr: Table = {
+  vs_more: "आणखी भारतीय भाषा लवकरच येत आहेत.",
   vs_tap: "सुरू करण्यासाठी दाबा",
   vs_sub: "तुमच्या भाषेत बोला. फसल क्लिनिक ऐकेल आणि बोलून उत्तर देईल.",
   vs_lang: "तुमची भाषा",
@@ -169,6 +173,7 @@ const mr: Table = {
 };
 
 const bn: Table = {
+  vs_more: "More Indian languages coming soon.",
   vs_tap: "শুরু করতে চাপুন",
   vs_sub: "নিজের ভাষায় বলুন। ফসল ক্লিনিক শুনবে আর বলে উত্তর দেবে।",
   vs_lang: "আপনার ভাষা",
@@ -210,6 +215,7 @@ const bn: Table = {
 };
 
 const or: Table = {
+  vs_more: "More Indian languages coming soon.",
   vs_tap: "ଆରମ୍ଭ କରିବାକୁ ଦବାନ୍ତୁ",
   vs_sub: "ନିଜ ଭାଷାରେ କୁହନ୍ତୁ। ଫସଲ କ୍ଲିନିକ ଶୁଣିବ ଓ କହି ଉତ୍ତର ଦେବ।",
   vs_lang: "ଆପଣଙ୍କ ଭାଷା",
@@ -251,6 +257,7 @@ const or: Table = {
 };
 
 const pa: Table = {
+  vs_more: "More Indian languages coming soon.",
   vs_tap: "ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਦਬਾਓ",
   vs_sub: "ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਬੋਲੋ। ਫ਼ਸਲ ਕਲੀਨਿਕ ਸੁਣੇਗਾ ਅਤੇ ਬੋਲ ਕੇ ਜਵਾਬ ਦੇਵੇਗਾ।",
   vs_lang: "ਤੁਹਾਡੀ ਭਾਸ਼ਾ",
@@ -292,6 +299,7 @@ const pa: Table = {
 };
 
 const gu: Table = {
+  vs_more: "More Indian languages coming soon.",
   vs_tap: "શરૂ કરવા દબાવો",
   vs_sub: "તમારી ભાષામાં બોલો. ફસલ ક્લિનિક સાંભળશે અને બોલીને જવાબ આપશે.",
   vs_lang: "તમારી ભાષા",
@@ -333,6 +341,7 @@ const gu: Table = {
 };
 
 const kn: Table = {
+  vs_more: "ಇನ್ನಷ್ಟು ಭಾರತೀಯ ಭಾಷೆಗಳು ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿವೆ.",
   vs_tap: "ಪ್ರಾರಂಭಿಸಲು ಒತ್ತಿ",
   vs_sub: "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಮಾತನಾಡಿ. ಫಸಲ್ ಕ್ಲಿನಿಕ್ ಕೇಳಿ, ಮಾತಿನಲ್ಲೇ ಉತ್ತರಿಸುತ್ತದೆ.",
   vs_lang: "ನಿಮ್ಮ ಭಾಷೆ",
@@ -374,6 +383,7 @@ const kn: Table = {
 };
 
 const te: Table = {
+  vs_more: "మరిన్ని భారతీయ భాషలు త్వరలో వస్తున్నాయి.",
   vs_tap: "ప్రారంభించడానికి నొక్కండి",
   vs_sub: "మీ భాషలో మాట్లాడండి. ఫసల్ క్లినిక్ విని, మాటల్లోనే జవాబిస్తుంది.",
   vs_lang: "మీ భాష",
@@ -415,6 +425,7 @@ const te: Table = {
 };
 
 const ta: Table = {
+  vs_more: "மேலும் இந்திய மொழிகள் விரைவில் வருகின்றன.",
   vs_tap: "தொடங்க அழுத்தவும்",
   vs_sub: "உங்கள் மொழியில் பேசுங்கள். ஃபசல் கிளினிக் கேட்டு, பேசியே பதில் சொல்லும்.",
   vs_lang: "உங்கள் மொழி",

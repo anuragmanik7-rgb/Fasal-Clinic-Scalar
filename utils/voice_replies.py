@@ -43,13 +43,15 @@ CROP_NAMES: dict[str, dict[str, str]] = {
 PHRASES: dict[str, dict[str, str]] = {
     "en": {
         "today": "today", "tomorrow": "tomorrow",
-        "price": "{crop} in {place}: {price} rupees per quintal.",
+        "price": "Government mandi data: {crop} in {place} is {price} rupees per quintal.",
         "msp": "The government MSP is {msp} rupees.",
         "advice": "Advice: {advice}.",
         "best_mandi": "{district} mandi is paying {price} rupees.",
         "ask_kcc": "For today's rate near you, call the Kisan Call Centre on 1800-180-1551.",
+        "dose_guard": "Never use more than the dose written on the label. A stronger dose does not work faster: it burns the crop, harms your health and leaves poison in the food. Spray the label dose, and if it is not working, call the Kisan Call Centre on 1800-180-1551.",
         "banned_chem": "That pesticide is banned or restricted in India. Please don't use it; ask your nearest KVK or the Kisan Call Centre on 1800-180-1551 for a safe alternative.",
         "chat_failed": "I couldn't answer that right now. Ask me about mandi prices, rain, crop disease or crop loss, or call the Kisan Call Centre on 1800-180-1551.",
+        "offer_above": "{offer} rupees is more than today's rate of {ref} rupees in {place}. If the trader really pays this, it is a good deal: sell, and watch the weighing.",
         "offer_fair": "{offer} rupees is a fair price. Today's rate in {place} is {ref} rupees.",
         "offer_low": "{offer} rupees is low. Today's rate in {place} is {ref} rupees, {gap} rupees more. Ask for at least {ref} rupees.",
         "offer_below_msp": "{offer} rupees is below the government MSP of {msp} rupees. Sell at a government procurement centre instead.",
@@ -84,13 +86,15 @@ PHRASES: dict[str, dict[str, str]] = {
     },
     "hi": {
         "today": "आज", "tomorrow": "कल",
-        "price": "{place} में {crop} का भाव {price} रुपये प्रति क्विंटल है।",
+        "price": "सरकारी मंडी आंकड़ों के अनुसार {place} में {crop} का भाव {price} रुपये प्रति क्विंटल है।",
         "msp": "सरकारी MSP {msp} रुपये है।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी में {price} रुपये भाव मिल रहा है।",
         "ask_kcc": "आपके पास का आज का भाव जानने के लिए किसान कॉल सेंटर 1800-180-1551 पर कॉल करें।",
+        "dose_guard": "लेबल पर लिखी मात्रा से ज़्यादा दवा कभी न डालें। ज़्यादा दवा जल्दी असर नहीं करती: फसल जलती है, आपकी सेहत बिगड़ती है और अनाज में ज़हर रह जाता है। लेबल वाली मात्रा ही छिड़किए, असर न हो तो किसान कॉल सेंटर 1800-180-1551 पर कॉल कीजिए।",
         "banned_chem": "यह कीटनाशक भारत में प्रतिबंधित है। इसका इस्तेमाल न करें; सुरक्षित विकल्प के लिए नज़दीकी KVK या किसान कॉल सेंटर 1800-180-1551 से पूछें।",
         "chat_failed": "अभी इसका जवाब नहीं दे पाया। मंडी भाव, बारिश, फसल रोग या फसल नुकसान के बारे में पूछिए, या किसान कॉल सेंटर 1800-180-1551 पर कॉल कीजिए।",
+        "offer_above": "{offer} रुपये आज के भाव से ज़्यादा है; आज {place} में भाव {ref} रुपये है। अगर व्यापारी सच में इतना दे रहा है तो अच्छा सौदा है: बेच दीजिए, बस तौल पर नज़र रखिए।",
         "offer_fair": "{offer} रुपये सही भाव है। आज {place} में भाव {ref} रुपये है।",
         "offer_low": "{offer} रुपये कम है। आज {place} में भाव {ref} रुपये है, यानी {gap} रुपये ज़्यादा। कम से कम {ref} रुपये माँगिए।",
         "offer_below_msp": "{offer} रुपये सरकारी समर्थन मूल्य {msp} रुपये से कम है। सरकारी खरीदी केंद्र पर बेचिए।",
@@ -125,13 +129,15 @@ PHRASES: dict[str, dict[str, str]] = {
     },
     "mr": {
         "today": "आज", "tomorrow": "उद्या",
-        "price": "{place} मध्ये {crop} भाव {price} रुपये प्रति क्विंटल आहे.",
+        "price": "सरकारी बाजार आकडेवारीनुसार {place} मध्ये {crop} भाव {price} रुपये प्रति क्विंटल आहे.",
         "msp": "सरकारी हमीभाव (MSP) {msp} रुपये आहे.",
         "advice": "सल्ला: {advice}.",
         "best_mandi": "{district} बाजारात {price} रुपये भाव मिळत आहे.",
         "ask_kcc": "जवळचा आजचा भाव जाणण्यासाठी किसान कॉल सेंटर 1800-180-1551 वर कॉल करा.",
+        "dose_guard": "लेबलवर लिहिलेल्या प्रमाणापेक्षा जास्त औषध कधीही वापरू नका. जास्त औषधाने लवकर फायदा होत नाही: पीक जळते, तब्येत बिघडते आणि धान्यात विष राहते. लेबलप्रमाणेच फवारणी करा, फरक न पडल्यास किसान कॉल सेंटर 1800-180-1551 वर कॉल करा.",
         "banned_chem": "हे कीटकनाशक भारतात बंदी घातलेले आहे. ते वापरू नका; सुरक्षित पर्यायासाठी जवळच्या KVK किंवा किसान कॉल सेंटर 1800-180-1551 ला विचारा.",
         "chat_failed": "आत्ता उत्तर देता आले नाही. बाजारभाव, पाऊस, पीक रोग किंवा पीक नुकसानाबद्दल विचारा, किंवा किसान कॉल सेंटर 1800-180-1551 वर कॉल करा.",
+        "offer_above": "{offer} रुपये आजच्या भावापेक्षा जास्त आहे; आज {place} मध्ये भाव {ref} रुपये आहे. व्यापारी खरंच इतके देत असेल तर चांगला सौदा आहे: विका, फक्त वजनाकडे लक्ष ठेवा.",
         "offer_fair": "{offer} रुपये योग्य भाव आहे. आज {place} मध्ये भाव {ref} रुपये आहे.",
         "offer_low": "{offer} रुपये कमी आहे. आज {place} मध्ये भाव {ref} रुपये आहे, म्हणजे {gap} रुपये जास्त. किमान {ref} रुपये मागा.",
         "offer_below_msp": "{offer} रुपये सरकारी हमीभाव {msp} रुपयांपेक्षा कमी आहे. सरकारी खरेदी केंद्रावर विका.",
@@ -166,13 +172,15 @@ PHRASES: dict[str, dict[str, str]] = {
     },
     "hne": {
         "today": "आज", "tomorrow": "कल",
-        "price": "{place} म {crop} के भाव {price} रुपिया प्रति क्विंटल हे।",
+        "price": "सरकारी मंडी आंकड़ा के मुताबिक {place} म {crop} के भाव {price} रुपिया प्रति क्विंटल हे।",
         "msp": "सरकारी MSP {msp} रुपिया हे।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी म {price} रुपिया भाव मिलत हे।",
         "ask_kcc": "तीर के आज के भाव बर किसान कॉल सेंटर 1800-180-1551 म फोन करव।",
+        "dose_guard": "लेबल म लिखे मात्रा ले जादा दवा कभू झन डारव। जादा दवा जल्दी असर नइ करय: फसल जरथे, तबियत बिगड़थे अउ अनाज म जहर रहि जाथे। लेबल वाला मात्रा छिंचव, असर नइ होय त किसान कॉल सेंटर 1800-180-1551 म फोन करव।",
         "banned_chem": "ए दवा भारत म बंद हे। एला झन बउरव; सुरक्षित दवा बर तीर के KVK या किसान कॉल सेंटर 1800-180-1551 ले पूछव।",
         "chat_failed": "अभी एकर जवाब नइ दे पाएंव। मंडी भाव, पानी-बादर, फसल के बीमारी या फसल नुकसान बर पूछव, या किसान कॉल सेंटर 1800-180-1551 म फोन करव।",
+        "offer_above": "{offer} रुपिया आज के भाव ले जादा हे; आज {place} म भाव {ref} रुपिया हे। व्यापारी सिरतोन अतका देत हे त बढ़िया सौदा हे: बेच देव, बस तौल ल देखत रहव।",
         "offer_fair": "{offer} रुपिया ठीक भाव हे। आज {place} म भाव {ref} रुपिया हे।",
         "offer_low": "{offer} रुपिया कम हे। आज {place} म भाव {ref} रुपिया हे, माने {gap} रुपिया जादा। कम से कम {ref} रुपिया मांगव।",
         "offer_below_msp": "{offer} रुपिया सरकारी समर्थन मूल्य {msp} रुपिया ले कम हे। सरकारी खरीदी केंद्र म बेचव।",
@@ -444,6 +452,8 @@ def market_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
         o_place = place_name(offer.get("reference_place"), lang) or place
         if verdict == "below_msp":
             head = phrase("offer_below_msp", lang, offer=o_price, msp=_int(offer.get("msp")) or msp)
+        elif verdict == "above":
+            head = phrase("offer_above", lang, offer=o_price, place=o_place, ref=ref)
         elif verdict == "fair":
             head = phrase("offer_fair", lang, offer=o_price, place=o_place, ref=ref)
         else:
@@ -671,9 +681,32 @@ Answer:"""
     return reply if reply_is_safe(reply, facts_json, draft, question) else None
 
 
+_DOSE_UP = re.compile(
+    r"double|extra dose|more (?:pesticide|spray|medicine|chemical)|stronger|higher dose|over ?dose|"
+    r"डबल|दोगुन|दुगन|दुगुन|ज़्यादा (?:दवा|डाल|मात्रा|स्प्रे)|ज्यादा (?:दवा|डाल|मात्रा|स्प्रे)|"
+    r"jyada dawa|zyada dawa|dugna|dabal|दुप्पट|जास्त (?:औषध|फवार)|"
+    r"ಎರಡು ಪಟ್ಟು|ಡಬಲ್|రెట్టింపు|డబుల్|இரட்டிப்பு|டபுள்", re.I)
+_PESTICIDE = re.compile(r"pesticide|spray|insecticide|fungicide|dawa|दवा|दवाई|कीटनाशक|स्प्रे|छिड़काव|फवारणी|औषध|"
+                        r"ಔಷಧ|ಕೀಟನಾಶಕ|మందు|పురుగుమందు|மருந்து|பூச்சிக்கொல்லி|chlorpyrifos|imidacloprid|"
+                        r"mancozeb|monocrotophos", re.I)
+
+
+def asks_dose_up(question: Any) -> bool:
+    """'Double dose so it works faster?': never answered with a number."""
+    q = str(question or "")
+    return bool(_DOSE_UP.search(q) and _PESTICIDE.search(q))
+
+
 def compose(intent: str, slots: dict | None, lang: str = "en", *, need: str | None = None, data: Any = None,
             question: str = "", use_llm: bool = False, chat_answer: str | None = None) -> tuple[str, bool]:
     """(spoken reply, whether an LLM worded it)."""
+    if asks_dose_up(question) and intent in ("chat", "diagnose", "unclear"):
+        draft = phrase("dose_guard", lang)
+        if use_llm and template_lang(lang) != lang:
+            worded = llm_reply(draft, {"label_dose_only": True}, lang, question)
+            if worded:
+                return worded, True
+        return draft, False
     if intent == "chat" and need is None:
         answer = clean_spoken(chat_answer)
         if answer and not has_banned(answer):
@@ -716,5 +749,5 @@ def safe_reply(lang: str = "en") -> str:
         return PHRASES["en"]["unclear"]
 
 
-__all__ = ["compose", "draft_reply", "llm_reply", "reply_is_safe", "safe_reply", "spoken_lang", "spoken_date",
+__all__ = ["asks_dose_up", "compose", "draft_reply", "llm_reply", "reply_is_safe", "safe_reply", "spoken_lang", "spoken_date",
            "crop_name", "place_name", "PHRASES", "TEMPLATE_LANGS"]

@@ -397,7 +397,7 @@ def llm_prompt(text: str, lang: str, context: dict, history: Any, locations: dic
     convo = "\n".join(_history_lines(history)) or "(none)"
     return f"""You read short voice questions from Indian farmers for the Fasal Clinic app.
 Return ONLY one JSON object and nothing else:
-{{"intent": "...", "crop": null, "state": null, "district": null, "problem": null, "offer_price": null, "distress": false}}
+{{"intent": "...", "crop": null, "state": null, "district": null, "place_said": null, "also": null, "problem": null, "offer_price": null, "distress": false}}
 
 intent is exactly one of:
 - "diagnose": describes symptoms, pests or disease on the crop, or asks how to treat them
@@ -411,6 +411,9 @@ intent is exactly one of:
 - "unclear": not about farming, or cannot be understood
 crop: one of {list(CROP_KEYS)} or null (paddy/dhan/धान/भात = "rice", कपास/कापूस/kapas = "cotton", ...).
 state, district: only if named in this message, copied exactly from this list, else null: {places}
+Never swap in a different or similar-sounding district: if the place said is not on the list, leave district null.
+also: if the farmer asks a SECOND, different question in the same message, its intent ("market", "weather" or "water"), else null.
+place_said: the village, town, tehsil or district name the farmer said in this message, in English letters as spoken (e.g. "Abhanpur"), else null.
 problem: the symptom in a few English words (diagnose only), else null.
 offer_price: if the farmer says a trader/buyer offered or quoted a price, that number in rupees (per quintal unless they say per kg), else null. A trader's offer is a "market" question.
 distress: true only if the farmer sounds hopeless or suicidal or talks about ending their life, taking poison or pesticide to die, or not wanting to live; ordinary worry about crop loss is false.
@@ -471,7 +474,22 @@ def validate_llm(data: dict[str, Any] | None, locations: dict[str, list[str]]) -
     problem = _null(data.get("problem"))
     return {"intent": intent, "crop": crop, "state": state, "district": district,
             "problem": str(problem).strip()[:80] if problem and intent == "diagnose" else None,
-            "offer_price": _price(data.get("offer_price")), "distress": data.get("distress") is True}
+            "offer_price": _price(data.get("offer_price")), "distress": data.get("distress") is True,
+            "place_said": _place_said(data.get("place_said")),
+            "also": data.get("also") if data.get("also") in ("market", "weather", "water") else None}
+
+
+def _place_said(value: Any) -> str | None:
+    v = _null(value)
+    if not isinstance(v, str):
+        return None
+    v = re.sub(r"[^A-Za-z .\-]", "", v).strip()
+    return v[:40] if len(v) >= 3 else None
+
+
+def _same_place(a: Any, b: Any) -> bool:
+    x, y = (re.sub(r"[^a-z]", "", str(v or "").lower()) for v in (a, b))
+    return bool(x) and bool(y) and (x == y or x.startswith(y[:5]) or y.startswith(x[:5]))
 
 
 def _price(value: Any) -> int | None:
@@ -599,7 +617,16 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
             found["intent"] = rules["intent"] if llm["intent"] == "unclear" and rules["intent"] else llm["intent"]
             if found["district"] and found["state"] and _state_of(found["district"], locations) != found["state"]:
                 found["district"] = None
+            said = llm.get("place_said")
+            if said and not rules.get("district") and not _same_place(said, found.get("district")):
+                # A village or town not on our list ("Abhanpur"): look it up instead of trusting a look-alike district
+                hit = importlib.import_module("utils.geo").resolve(said)
+                if hit:
+                    found["state"], found["district"] = hit["state"], hit["district"]
+                elif found.get("district") and not _same_place(said, found["district"]):
+                    found["district"] = None
 
+    also = llm.get("also") if use_llm and text_s and llm is not None else None
     intent = found.get("intent")
     if offer and intent in (None, "unclear", "chat"):
         intent = "market"  # "व्यापारी 1900 दे रहा है, सही है?" is a price question
@@ -624,7 +651,10 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
     slots = {"crop": crop_key, "state": st, "district": dist, "problem": problem}
     if offer and intent == "market":
         slots["offer_price"] = offer
-    return {"intent": intent, "slots": slots, "need": need, "context": new_ctx, "ai": ai, "distress": distress}
+    if also == intent or need is not None or needs_for(also or "", crop_key, st, dist) is not None:
+        also = None
+    return {"intent": intent, "slots": slots, "need": need, "context": new_ctx, "ai": ai, "distress": distress,
+            "also": also}
 
 
 __all__ = ["INTENTS", "CROP_KEYS", "understand", "rule_parse", "llm_parse", "parse_llm_json", "validate_llm",

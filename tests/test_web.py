@@ -204,7 +204,7 @@ def read_events(resp) -> list[dict]:
 def test_meta_shape(outputs):
     client = make_client(make_fake_stream(outputs))
     body = client.get("/api/meta").json()
-    assert set(body) == {"languages", "strings", "states", "season"}
+    assert set(body) == {"languages", "strings", "states", "season", "more_languages_soon"}
     assert body["languages"][1]["code"] == "hne"
     assert body["strings"]["en"]["title"] == "AgriBloom"
     assert body["states"]["Karnataka"] == ["Bengaluru", "Mysuru"]

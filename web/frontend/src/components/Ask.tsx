@@ -41,6 +41,8 @@ type AssistantMsg = {
   goto?: VoiceReply["goto"];
   intent?: VoiceIntent;
   where?: Where;
+  /** seconds from the question to a spoken answer being ready (shown to the jury: voice latency) */
+  secs?: number;
   /** what the farmer asked, to ask again once a missing crop, place or photo is given */
   asked?: string;
 };
@@ -202,6 +204,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     setThinking(true);
     const context = opts?.context ? { ...(ctxRef.current ?? {}), ...opts.context } : ctxRef.current;
     let msg: AssistantMsg;
+    const t0 = performance.now();
     try {
       const r = await backend.voice(
         { text, lang, state: place.state || undefined, district: place.district || undefined, context, history: turns },
@@ -228,6 +231,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
         intent: r.intent,
         where: { crop: slot("crop"), state: slot("state") ?? place.state, district: slot("district") ?? place.district },
         asked: text,
+        secs: Math.round((performance.now() - t0) / 100) / 10,
       };
     } catch {
       if (ctrl.signal.aborted) return;
@@ -838,6 +842,12 @@ function AssistantBubble(props: {
           {speaking ? <Square className="size-5 fill-current" aria-hidden="true" /> : <Volume2 className="size-6" aria-hidden="true" />}
         </button>
       </div>
+
+      {m.secs != null && (
+        <p className="mt-1 text-[13px] tabular-nums text-ink-soft" aria-label={`${m.secs} s`}>
+          ⏱ {m.secs.toFixed(1)} s
+        </p>
+      )}
 
       {m.card && <VoiceCardView card={m.card} where={m.where ?? {}} intent={m.intent} onOpen={props.onOpenCard} onLossPhoto={props.onLossPhoto} />}
 
