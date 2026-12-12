@@ -4,7 +4,7 @@
 import { Store } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import type { MarketAdvice } from "@/lib/api";
-import { MARKET_CROPS, cap, dayLabel, numberFmt, parseDay, reasonText, verdictText } from "@/lib/text";
+import { MARKET_CROPS, cap, numberFmt, parseDay, reasonText, verdictText } from "@/lib/text";
 import { intlLocale, store, useUi } from "@/lib/ui";
 import { useWidth } from "@/lib/useWidth";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,6 @@ const commodityName = (m: MarketAdvice) => (m.commodity ? m.commodity.replace(/\
 /** The "Sell or wait" panel body: which series, the verdict, reasons, prices and the chart. */
 export function SellOrWait({ m, lang }: { m: MarketAdvice; lang: string }) {
   const { t } = useUi();
-  const loc = intlLocale(lang);
   const where = m.current?.level === "state" ? m.state : m.district || m.state;
   const series = (
     <p className="text-[15px] leading-snug text-ink-soft">
@@ -36,8 +35,6 @@ export function SellOrWait({ m, lang }: { m: MarketAdvice; lang: string }) {
   }
 
   const reasons = (m.reasons ?? []).map((r) => reasonText(t, r, lang)).filter(Boolean);
-  const asOfShort = dayLabel(loc, m.current.as_of || m.data_as_of);
-  const noteDate = dayLabel(loc, m.data_as_of || m.current.as_of, true);
   const best = m.best_mandi;
 
   return (
@@ -72,7 +69,6 @@ export function SellOrWait({ m, lang }: { m: MarketAdvice; lang: string }) {
         <p className="mt-1 text-[15px] leading-snug text-ink-soft">
           ₹ {t("per_quintal")}
           {where && <span lang="en"> · {where}</span>}
-          {asOfShort && <span className="t-num font-normal"> · {asOfShort}</span>}
         </p>
 
         {best && (
@@ -85,7 +81,6 @@ export function SellOrWait({ m, lang }: { m: MarketAdvice; lang: string }) {
 
       <div className="min-w-0 lg:col-span-7">
         <PriceChart m={m} lang={lang} />
-        {noteDate && <p className="mt-3 text-[15px] leading-snug text-ink-soft">{t("data_note", { date: noteDate })}</p>}
       </div>
     </div>
   );

@@ -43,7 +43,7 @@ CROP_NAMES: dict[str, dict[str, str]] = {
 PHRASES: dict[str, dict[str, str]] = {
     "en": {
         "today": "today", "tomorrow": "tomorrow",
-        "price": "{crop} in {place}: {price} rupees per quintal ({date}).",
+        "price": "{crop} in {place}: {price} rupees per quintal.",
         "msp": "The government MSP is {msp} rupees.",
         "advice": "Advice: {advice}.",
         "best_mandi": "{district} mandi is paying {price} rupees.",
@@ -76,7 +76,7 @@ PHRASES: dict[str, dict[str, str]] = {
     },
     "hi": {
         "today": "आज", "tomorrow": "कल",
-        "price": "{place} में {crop} का भाव {price} रुपये प्रति क्विंटल है ({date})।",
+        "price": "{place} में {crop} का भाव {price} रुपये प्रति क्विंटल है।",
         "msp": "सरकारी MSP {msp} रुपये है।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी में {price} रुपये भाव मिल रहा है।",
@@ -109,7 +109,7 @@ PHRASES: dict[str, dict[str, str]] = {
     },
     "mr": {
         "today": "आज", "tomorrow": "उद्या",
-        "price": "{place} मध्ये {crop} भाव {price} रुपये प्रति क्विंटल आहे ({date}).",
+        "price": "{place} मध्ये {crop} भाव {price} रुपये प्रति क्विंटल आहे.",
         "msp": "सरकारी हमीभाव (MSP) {msp} रुपये आहे.",
         "advice": "सल्ला: {advice}.",
         "best_mandi": "{district} बाजारात {price} रुपये भाव मिळत आहे.",
@@ -142,7 +142,7 @@ PHRASES: dict[str, dict[str, str]] = {
     },
     "hne": {
         "today": "आज", "tomorrow": "कल",
-        "price": "{place} म {crop} के भाव {price} रुपिया प्रति क्विंटल हे ({date})।",
+        "price": "{place} म {crop} के भाव {price} रुपिया प्रति क्विंटल हे।",
         "msp": "सरकारी MSP {msp} रुपिया हे।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी म {price} रुपिया भाव मिलत हे।",
@@ -387,7 +387,7 @@ def market_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
         phrase("best_mandi", lang, district=place_name(best.get("district"), lang), price=best_price)
         if best.get("district") and best_price else None,
     ]
-    facts = {"crop": crop, "place": place, "price_rupees_per_quintal": price, "price_date": when,
+    facts = {"crop": crop, "place": place, "price_rupees_per_quintal": price,
              "msp_rupees": msp, "advice": advice_text, "reasons": [r for r in reasons if r],
              "better_mandi": {"district": best.get("district"), "price_rupees": best_price} if best_price else None}
     return join_words(parts), facts

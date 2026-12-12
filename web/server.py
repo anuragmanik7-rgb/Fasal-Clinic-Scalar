@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Iterator
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -662,6 +662,7 @@ def _collect_diagnosis(
     stream_fn: Callable[..., Iterator[tuple[str, dict[str, Any]]]],
     kwargs: dict[str, Any],
     timeout: float,
+    has_image: bool = False,
 ) -> dict[str, Any] | None:
     """Run the pipeline to the end in a thread (same stream as /api/diagnose); the final result
     data, or None on failure or after `timeout` seconds."""
@@ -688,7 +689,7 @@ def _collect_diagnosis(
         if thread.is_alive():
             logger.error(f"Voice diagnose timed out after {timeout:.0f}s")
         return None
-    return build_result(box["state"], elapsed=time.monotonic() - t0, has_image=False)
+    return build_result(box["state"], elapsed=time.monotonic() - t0, has_image=has_image)
 
 
 def _voice_history(history: Any) -> list[dict[str, str]]:
@@ -836,6 +837,51 @@ def _followup_context(ctx: Any) -> tuple[list[dict], str, str]:
             history.append({"role": "system", "content": str(summary)})
         history += [m for m in ctx.get("history") or [] if isinstance(m, dict)]
     return history, crop, disease
+
+
+# ── WhatsApp channel helpers (utils/whatsapp_bot.py does the conversation) ──
+def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> str | None:
+    """A voice note -> text with the app's OpenAI speech-to-text; None without a key or on failure.
+    lang None lets the model detect the language (a farmer's first voice note)."""
+    import requests
+
+    openai_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not openai_key or not data:
+        return None
+    form = {"model": os.getenv("OPENAI_TRANSCRIBE_MODEL", "").strip() or "gpt-4o-mini-transcribe",
+            "response_format": "json"}
+    if lang:
+        try:
+            info = importlib.import_module("utils.i18n").get_language(lang) or {}
+        except Exception:  # noqa: BLE001
+            info = {}
+        if info.get("whisper"):
+            form["language"] = info["whisper"]
+        if lang != "en" and info.get("native"):
+            form["prompt"] = str(info["native"])
+    ctype = (content_type or "audio/ogg").split(";")[0].strip().lower()
+    try:
+        resp = requests.post(OPENAI_TRANSCRIBE_URL, data=form,
+                             files={"file": (f"voice{AUDIO_EXTS.get(ctype, '.ogg')}", data, ctype)},
+                             headers={"Authorization": f"Bearer {openai_key}", "User-Agent": USER_AGENT},
+                             timeout=30)
+        if resp.status_code != 200:
+            logger.error(f"WhatsApp transcription HTTP {resp.status_code}")
+            return None
+        return str(resp.json().get("text") or "").strip() or None
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"WhatsApp transcription failed: {type(e).__name__}")
+        return None
+
+
+def _public_base(request: Request) -> str:
+    """The https origin Twilio called (Cloud Run terminates TLS in front of us)."""
+    configured = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    if configured:
+        return configured
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip()
+    host = request.headers.get("host") or request.url.netloc
+    return f"{proto}://{host}"
 
 
 # ── App factory ──────────────────────────────────────────────────────────────
@@ -1123,6 +1169,63 @@ def create_app(
         logger.info(f"/api/voice: lang={body.get('lang')!r} intent={out['intent']} need={out['need']} "
                     f"ai={out['ai']} audio={out['audio'] is not None}")
         return jsonable(out)
+
+    # ── 6c. WhatsApp channel (Twilio webhook) ─────────────────────────────
+    @app.post("/api/whatsapp")
+    async def whatsapp(request: Request):
+        wa = importlib.import_module("utils.whatsapp_bot")
+        creds = wa.credentials()
+        if not creds:
+            return JSONResponse({"error": "whatsapp_not_configured"}, status_code=503)
+        form = {k: str(v) for k, v in (await request.form()).items()}
+        base = _public_base(request)
+        if not wa.valid_signature(base + "/api/whatsapp", form, request.headers.get("x-twilio-signature", ""),
+                                  creds[1]):
+            logger.warning("WhatsApp webhook: rejected a request with a bad Twilio signature")
+            return JSONResponse({"error": "forbidden"}, status_code=403)
+        i18n = importlib.import_module("utils.i18n")
+        timeout = min(VOICE_DIAGNOSE_TIMEOUT_S, pipeline_timeout)
+
+        def answer(body: dict[str, Any]) -> dict[str, Any]:
+            try:
+                return voice_turn(body, stream_fn, timeout)
+            except Exception as e:  # noqa: BLE001
+                logger.error(f"WhatsApp answer failed: {e}", exc_info=True)
+                return voice_fallback(body)
+
+        def photo(raw: bytes, caption: str, lang: str, user: dict[str, Any]) -> dict[str, Any] | None:
+            from PIL import Image, ImageOps
+
+            try:
+                img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
+            except Exception:  # noqa: BLE001
+                return None
+            ctx = user.get("context") if isinstance(user.get("context"), dict) else {}
+            state, district = _text(ctx.get("state")) or "", _text(ctx.get("district")) or ""
+            lat, lon = _coords_for(district)
+            kwargs = {"image": img, "image_path": "", "user_text": caption or "", "user_language": lang,
+                      "lang": lang, "offline": False, "lat": float(lat), "lon": float(lon),
+                      "image_bytes": raw, "state_name": state, "district": district, "device_location": None}
+            result = _collect_diagnosis(stream_fn, kwargs, timeout, has_image=True)
+            if result is None:
+                return None
+            vr = importlib.import_module("utils.voice_replies")
+            llm = _llm_available(_genai_module())
+            need = "photo" if _d(_d(result).get("diagnosis")).get("uncertain") else None
+            slots = {"crop": ctx.get("crop"), "state": state or None, "district": district or None, "problem": None}
+            reply, worded = vr.compose("diagnose", slots, lang, need=need, data=jsonable(result),
+                                       question=caption or "", use_llm=llm, chat_answer=None)
+            return {"reply": reply, "audio": _voice_audio(reply, vr.spoken_lang(lang, worded))}
+
+        try:
+            out = await asyncio.to_thread(
+                wa.handle_message, form, base_url=base, transcribe=transcribe_audio_bytes, answer=answer,
+                diagnose_photo=photo, languages=i18n.LANGUAGES, strings=i18n.WEB_STRINGS)
+            logger.info(f"WhatsApp: kind={out.get('kind')} lang={out.get('lang')} sent={out.get('sent')} "
+                        f"audio={out.get('audio')}")
+        except Exception as e:  # noqa: BLE001 - always answer Twilio with 200
+            logger.error(f"WhatsApp handler failed: {e}", exc_info=True)
+        return Response(content=wa.EMPTY_TWIML, media_type="application/xml")
 
     # ── 7. Generated files (audio / PDF) ─────────────────────────────────
     @app.get("/files/{name}")
