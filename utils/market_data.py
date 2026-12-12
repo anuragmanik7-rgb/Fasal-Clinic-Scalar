@@ -522,12 +522,18 @@ def empty_advice(crop: Any = None, state: str | None = None, district: str | Non
         "outlook": {"best_month": None, "typical_change_pct": None, "changes": []},
         "advice": "no_data", "wait_weeks": None, "reasons": [], "best_mandi": None,
         "data_as_of": None, "sources": [CEDA_SOURCE],
+        "live": False, "markets": [],
     }
 
 
 def get_market_advice(crop: Any, state: Any = None, district: Any = None, *, offline: bool = False,
                       today: date | None = None) -> dict[str, Any]:
-    """The market_advice block of the API contract (docs/MARKET_AND_LOSS.md section 4). Never raises."""
+    """The market_advice block of the API contract (docs/MARKET_AND_LOSS.md section 4). Never raises.
+
+    With DATA_GOV_IN_API_KEY set (and not offline), today's AGMARKNET prices from
+    data.gov.in (utils/live_prices.py) replace the current price, markets and best
+    mandi; the CEDA/snapshot history still gives the seasonal band and outlook.
+    """
     district_s = str(district).strip() if district else None
     state_s = match_state(state) or state_for_district(district_s)
     advice = empty_advice(crop, state_s or (str(state).strip() if state else None), district_s)
@@ -538,7 +544,47 @@ def get_market_advice(crop: Any, state: Any = None, district: Any = None, *, off
         got = _gather(key, state_s, district_s, offline, today or date.today())
     except Exception as e:  # noqa: BLE001 - advice is optional; never break the pipeline
         logger.warning(f"Market data failed for {key}/{state_s}/{district_s}: {e}", exc_info=True)
-        return advice
+        got = None
+    base = _historic_advice(key, advice, got) if got else advice
+    if offline:
+        return base
+    try:
+        from utils import live_prices
+        if not live_prices.enabled():
+            return base
+        return _overlay_live(key, base, (got or {}).get("series") or {}, state_s, district_s, live_prices) or base
+    except Exception as e:  # noqa: BLE001 - live prices are optional
+        logger.warning(f"Live market overlay failed for {key}/{state_s}: {type(e).__name__}: {e}")
+        return base
+
+
+def _overlay_live(key: str, base: dict[str, Any], series: dict[str, float], state: str, district: str | None,
+                  live_prices: Any) -> dict[str, Any] | None:
+    """base advice with today's live prices, or None when there are none."""
+    summary = live_prices.summarize(live_prices.fetch_today(key, state), district)
+    current = summary.get("current")
+    if not current or not current.get("price"):
+        return None
+    analysis = advise(key, series, current, base["msp"])  # empty series: no band, rule-based advice
+    analysis["outlook"] = {k: analysis["outlook"][k] for k in ("best_month", "typical_change_pct", "changes")}
+    best = summary.get("best")
+    sources = [s for s in base["sources"] if s is not CEDA_SOURCE or series] + [live_prices.SOURCE]
+    return {
+        **base,
+        "current": current,
+        "history": base["history"] if series else [],
+        **analysis,
+        "best_mandi": {"district": best["district"], "price": best["price"], "market": best["market"]} if best else None,
+        "data_as_of": current["as_of"],
+        "sources": sources,
+        "live": True,
+        "markets": summary.get("markets") or [],
+    }
+
+
+def _historic_advice(key: str, advice: dict[str, Any], got: dict[str, Any]) -> dict[str, Any]:
+    """The advice from CEDA/snapshot data alone (empty advice when there is no price)."""
+    state_s, district_s = advice["state"], advice["district"]
     series, current = got["series"], got["current"]
     if not current:
         return advice
@@ -568,10 +614,79 @@ def market_summary(advice: dict[str, Any] | None) -> dict[str, Any]:
             "change_pct": (advice.get("outlook") or {}).get("typical_change_pct")}
 
 
+FAIR_SHARE = 0.97          # an offer within 3% of today's price is fair
+BETTER_MIN_GAIN = 50       # Rs/quintal a better mandi must beat both the offer and the reference by
+KG_BELOW = 200             # offers under this may be Rs/kg
+
+
+def _offer_per_quintal(offer: float, ref: float) -> tuple[float, str]:
+    """(Rs/quintal, "kg"|"quintal"). Farmers often quote Rs/kg ("25 rupaye kilo"). An offer
+    under Rs 200 is read as Rs/kg (x100) when that lands closer to today's price than the
+    number as Rs/quintal does: Rs 20 for tomato at Rs 1700/q -> Rs 2000/q, but Rs 150 when
+    tomato has crashed to Rs 300/q stays Rs 150/q."""
+    if offer < KG_BELOW and abs(math.log(offer * 100 / ref)) < abs(math.log(offer / ref)):
+        return offer * 100, "kg"
+    return offer, "quintal"
+
+
+def fair_price_verdict(advice: dict[str, Any] | None, offer: float | int | None) -> dict[str, Any] | None:
+    """Is a trader's offer fair against today's price (advice["current"]["price"], Rs/quintal)?
+
+    {"price": offer in Rs/quintal, "offer_unit": "quintal"|"kg" (as the farmer said it),
+     "reference": today's price, "reference_place": district or state, "as_of": its date,
+     "verdict": "below_msp" (MSP crop, offer under MSP: sell at a procurement centre)
+              | "fair" (offer >= 97% of reference) | "low",
+     "gap": reference - offer (Rs, negative when the offer is above), "pct": the same in %,
+     "msp": MSP or None, "better": {market, district, price, gain} or None}
+    "better" is the best mandi (or the highest listed market) when it pays at least Rs 50
+    more than both the offer and the reference; gain = its price - offer.
+    None when there is no reference price or no valid offer.
+    """
+    advice = advice or {}
+    current = advice.get("current") or {}
+    ref, raw = _num(current.get("price")), _num(offer)
+    if not ref or not raw:
+        return None
+    price, unit = _offer_per_quintal(raw, ref)
+    crop = normalize_crop(advice.get("crop"))
+    msp = _num(advice.get("msp")) if crop in MSP_CROPS else None
+    if msp and price < msp:
+        verdict = "below_msp"
+    elif price >= FAIR_SHARE * ref:
+        verdict = "fair"
+    else:
+        verdict = "low"
+
+    candidates = []
+    best = advice.get("best_mandi")
+    if isinstance(best, dict) and _num(best.get("price")):
+        candidates.append({"market": best.get("market"), "district": best.get("district"), "price": _num(best["price"])})
+    for m in advice.get("markets") or []:
+        if isinstance(m, dict) and _num(m.get("price")):
+            candidates.append({"market": m.get("market"), "district": m.get("district"), "price": _num(m["price"])})
+    better = None
+    if candidates:
+        top = max(candidates, key=lambda c: c["price"])
+        if top["price"] - max(price, ref) >= BETTER_MIN_GAIN:
+            better = {"market": top["market"], "district": top["district"], "price": int(round(top["price"])),
+                      "gain": int(round(top["price"] - price))}
+
+    level = current.get("level")
+    place = advice.get("district") if level == "district" and advice.get("district") else advice.get("state")
+    return {
+        "price": int(round(price)), "offer_unit": unit,
+        "reference": int(round(ref)), "reference_place": place, "as_of": current.get("as_of"),
+        "verdict": verdict,
+        "gap": int(round(ref - price)), "pct": int(round((ref - price) / ref * 100)),
+        "msp": int(round(msp)) if msp else None,
+        "better": better,
+    }
+
+
 __all__ = [
     "CROP_COMMODITIES", "STATE_IDS", "MSP_2025_26", "MSP_CROPS", "PERISHABLE", "SNAPSHOT_PATH", "CACHE_DIR",
     "ceda_request", "fetch_prices", "monthly_series", "latest_daily", "match_district",
     "seasonal_band", "price_level", "outlook", "advise", "best_mandi",
     "encode_series", "decode_series", "load_snapshot",
-    "normalize_crop", "match_state", "get_market_advice", "empty_advice", "market_summary",
+    "normalize_crop", "match_state", "get_market_advice", "empty_advice", "market_summary", "fair_price_verdict",
 ]

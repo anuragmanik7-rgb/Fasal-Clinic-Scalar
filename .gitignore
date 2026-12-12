@@ -72,3 +72,4 @@ models/vision/*.onnx.data
 training.log
 models/audit_*.pdf
 models/latest_response.mp3
+data/weather/cache/
