@@ -110,7 +110,7 @@ export function WeatherSection(props: {
               <div className="min-w-0 rounded-md border border-rule bg-card px-5 py-5 md:px-7 md:py-6 lg:col-span-5">
                 <Water w={w} pick={pick} onPick={onPick} />
               </div>
-              {w.as_of && (
+              {w.as_of && Date.now() - new Date(w.as_of).getTime() < 3 * 3600e3 && (
                 <p className="text-[15px] leading-snug text-ink-soft lg:col-span-12">
                   {t("weather_source_note", { time: formatDate(intlLocale(lang), w.as_of, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) })}
                 </p>

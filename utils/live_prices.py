@@ -26,7 +26,7 @@ Notes from checking the live API (Dec 2026):
 The key comes from the DATA_GOV_IN_API_KEY environment variable and is never
 logged. Results are cached in memory and on disk (data/market/cache/live_*.json)
 for 1 hour; after a network failure we don't call again for 10 minutes and use
-a stale cache (up to 2 days) if there is one. Nothing here raises.
+the last saved prices (any age) if there are any. Nothing here raises.
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ ENV_KEY = "DATA_GOV_IN_API_KEY"
 USER_AGENT = "FasalClinic/1.0 (crop advisor for Indian farmers; caches responses, credits AGMARKNET)"
 TIMEOUT = (4, 8)                 # connect, read (s)
 CACHE_TTL_S = 3600
-STALE_MAX_S = 2 * 24 * 3600      # a stale cache older than this is not used
+STALE_MAX_S = float("inf")       # the last saved prices are always better than no answer
 RETRY_AFTER_S = 600
 PAGE_LIMIT = 500
 MAX_PAGES = 3
@@ -62,6 +62,28 @@ BEST_MARGIN = 0.03
 MAX_MARKETS = 6
 
 SOURCE = {"name": "AGMARKNET daily prices via data.gov.in", "url": "https://data.gov.in"}
+
+# Our state names -> how this dataset spells them (first tried first)
+STATE_NAMES: dict[str, list[str]] = {
+    "chhattisgarh": ["Chattisgarh", "Chhattisgarh"],
+    "kerala": ["Keralam", "Kerala"],
+    "delhi": ["NCT of Delhi", "Delhi"],
+    "nct of delhi": ["NCT of Delhi"],
+    "jammu & kashmir": ["Jammu and Kashmir"],
+    "jammu and kashmir": ["Jammu and Kashmir"],
+    "orissa": ["Odisha"],
+    "pondicherry": ["Puducherry", "Pondicherry"],
+    "india": [""],  # all states: the national fallback
+}
+
+
+def state_names(state: str) -> list[str]:
+    key = re.sub(r"[^a-z]", "", str(state or "").lower())
+    for name, spellings in STATE_NAMES.items():
+        if re.sub(r"[^a-z]", "", name) == key:
+            return spellings
+    return [state]
+
 
 # Our crop keys -> commodity names in this dataset (first is queried; all are accepted)
 COMMODITY_NAMES: dict[str, list[str]] = {
@@ -196,7 +218,9 @@ def _request(key: str, state: str, commodity: str) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for page in range(MAX_PAGES):
         params = {"api-key": key, "format": "json", "limit": PAGE_LIMIT, "offset": page * PAGE_LIMIT,
-                  "filters[state.keyword]": state, "filters[commodity.keyword]": commodity}
+                  "filters[commodity.keyword]": commodity}
+        if state:
+            params["filters[state.keyword]"] = state
         resp = requests.get(API_URL, params=params, timeout=TIMEOUT,
                             headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
         if resp.status_code != 200:
@@ -247,14 +271,23 @@ def fetch_today(crop_key: str, state: str, *, offline: bool = False) -> list[dic
             return _read_disk(crop_key, state, STALE_MAX_S) or []
         rows: list[dict[str, Any]] = []
         try:
-            for name in names:  # an alternative name only when the first has no rows
-                rows = parse_records(_request(key, state, name), crop_key)
+            for sname in state_names(state):  # dataset spellings, e.g. "Chattisgarh"
+                for name in names:  # an alternative name only when the first has no rows
+                    rows = parse_records(_request(key, sname, name), crop_key)
+                    if rows:
+                        break
                 if rows:
                     break
         except Exception as e:  # noqa: BLE001
             _down_until = time.time() + RETRY_AFTER_S
             logger.warning(f"Live mandi prices failed for {crop_key}/{state}: {_safe_error(e, key)}")
             return _read_disk(crop_key, state, STALE_MAX_S) or []
+        if not rows:
+            # Nothing reported today: keep answering with the last prices we saved (never overwrite them with nothing)
+            saved = _read_disk(crop_key, state, STALE_MAX_S) or []
+            with _lock:
+                _mem[ck] = (time.time(), saved)
+            return saved
         with _lock:
             _mem[ck] = (time.time(), rows)
         _write_disk(crop_key, state, rows)
@@ -357,5 +390,5 @@ def summarize(rows: list[dict[str, Any]] | None, district: Any = None) -> dict[s
         return empty
 
 
-__all__ = ["SOURCE", "COMMODITY_NAMES", "LIVE_DISTRICT_ALIASES", "api_key", "enabled", "parse_records",
+__all__ = ["SOURCE", "STATE_NAMES", "state_names", "COMMODITY_NAMES", "LIVE_DISTRICT_ALIASES", "api_key", "enabled", "parse_records",
            "fetch_today", "summarize", "district_keys", "clear_cache"]

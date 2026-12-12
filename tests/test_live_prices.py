@@ -333,3 +333,38 @@ def test_verdict_no_reference():
     assert md.fair_price_verdict(None, 2000) is None
     assert md.fair_price_verdict(advice_for(), 0) is None
     assert md.fair_price_verdict(advice_for(), "abc") is None
+
+
+def test_empty_day_and_failure_keep_last_saved_prices(monkeypatch):
+    """Never a blank answer: a day with no rows, or an API failure, keeps the last saved prices (any age)."""
+    import json
+    import time
+    import requests
+    monkeypatch.setenv(lp.ENV_KEY, FAKE_KEY)
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: FakeResp(
+        {"total": 1, "count": 1, "records": [rec("Raipur", "Raipur APMC", 2400, commodity="Paddy(Common)", state="Chattisgarh")]}))
+    rows = lp.fetch_today("rice", "Chhattisgarh")
+    assert rows and rows[0]["modal_price"] == 2400.0
+    # Make the saved copy a week old and expired, then the API reports nothing today
+    path = lp._cache_path("rice", "Chhattisgarh")
+    blob = json.loads(path.read_text(encoding="utf-8"))
+    blob["fetched_at"] = time.time() - 7 * 24 * 3600
+    path.write_text(json.dumps(blob), encoding="utf-8")
+    lp._mem.clear()
+    monkeypatch.setattr(requests, "get", lambda *a, **kw: FakeResp({"total": 0, "count": 0, "records": []}))
+    assert lp.fetch_today("rice", "Chhattisgarh") == rows
+    assert json.loads(path.read_text(encoding="utf-8"))["rows"] == rows  # not overwritten with nothing
+    lp._mem.clear()
+
+    def boom(*a, **kw):
+        raise requests.exceptions.ConnectionError("down")
+
+    monkeypatch.setattr(requests, "get", boom)
+    assert lp.fetch_today("rice", "Chhattisgarh") == rows
+
+
+def test_state_spellings():
+    assert lp.state_names("Chhattisgarh")[0] == "Chattisgarh"
+    assert lp.state_names("Kerala")[0] == "Keralam"
+    assert lp.state_names("Jammu & Kashmir") == ["Jammu and Kashmir"]
+    assert lp.state_names("Karnataka") == ["Karnataka"]

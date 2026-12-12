@@ -47,6 +47,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "The government MSP is {msp} rupees.",
         "advice": "Advice: {advice}.",
         "best_mandi": "{district} mandi is paying {price} rupees.",
+        "ask_kcc": "For today's rate near you, call the Kisan Call Centre on 1800-180-1551.",
         "banned_chem": "That pesticide is banned or restricted in India. Please don't use it; ask your nearest KVK or the Kisan Call Centre on 1800-180-1551 for a safe alternative.",
         "chat_failed": "I couldn't answer that right now. Ask me about mandi prices, rain, crop disease or crop loss, or call the Kisan Call Centre on 1800-180-1551.",
         "offer_fair": "{offer} rupees is a fair price. Today's rate in {place} is {ref} rupees.",
@@ -54,7 +55,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "offer_below_msp": "{offer} rupees is below the government MSP of {msp} rupees. Sell at a government procurement centre instead.",
         "offer_better": "{market} mandi in {district} is paying {price} rupees today, {gain} rupees more per quintal.",
         "loss_photos": "Take photos of the damaged crop now; I will make a record with the time and location for your claim.",
-        "no_prices": "No recent mandi prices for {crop} in {place}.",
+        "no_prices": "Mandis in {place} have not reported {crop} today.",
         "alert": "Warning: risk of {threat} from {date}.",
         "rain_week": "About {mm} mm of rain is expected in the next 7 days.",
         "rain_tomorrow": "Tomorrow {mm} mm, {chance}% chance.",
@@ -87,6 +88,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी MSP {msp} रुपये है।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी में {price} रुपये भाव मिल रहा है।",
+        "ask_kcc": "आपके पास का आज का भाव जानने के लिए किसान कॉल सेंटर 1800-180-1551 पर कॉल करें।",
         "banned_chem": "यह कीटनाशक भारत में प्रतिबंधित है। इसका इस्तेमाल न करें; सुरक्षित विकल्प के लिए नज़दीकी KVK या किसान कॉल सेंटर 1800-180-1551 से पूछें।",
         "chat_failed": "अभी इसका जवाब नहीं दे पाया। मंडी भाव, बारिश, फसल रोग या फसल नुकसान के बारे में पूछिए, या किसान कॉल सेंटर 1800-180-1551 पर कॉल कीजिए।",
         "offer_fair": "{offer} रुपये सही भाव है। आज {place} में भाव {ref} रुपये है।",
@@ -94,7 +96,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "offer_below_msp": "{offer} रुपये सरकारी समर्थन मूल्य {msp} रुपये से कम है। सरकारी खरीदी केंद्र पर बेचिए।",
         "offer_better": "आज {district} की {market} मंडी में {price} रुपये मिल रहा है, प्रति क्विंटल {gain} रुपये ज़्यादा।",
         "loss_photos": "अभी खराब फसल की फोटो लीजिए, मैं क्लेम के लिए समय और जगह के साथ रिकॉर्ड बना दूँगा।",
-        "no_prices": "{place} में {crop} का ताज़ा मंडी भाव नहीं मिला।",
+        "no_prices": "आज {place} की मंडियों से {crop} का भाव नहीं आया।",
         "alert": "चेतावनी: {date} से {threat} का खतरा है।",
         "rain_week": "अगले 7 दिन में करीब {mm} मिमी बारिश का अनुमान है।",
         "rain_tomorrow": "कल {mm} मिमी, संभावना {chance}%।",
@@ -127,6 +129,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी हमीभाव (MSP) {msp} रुपये आहे.",
         "advice": "सल्ला: {advice}.",
         "best_mandi": "{district} बाजारात {price} रुपये भाव मिळत आहे.",
+        "ask_kcc": "जवळचा आजचा भाव जाणण्यासाठी किसान कॉल सेंटर 1800-180-1551 वर कॉल करा.",
         "banned_chem": "हे कीटकनाशक भारतात बंदी घातलेले आहे. ते वापरू नका; सुरक्षित पर्यायासाठी जवळच्या KVK किंवा किसान कॉल सेंटर 1800-180-1551 ला विचारा.",
         "chat_failed": "आत्ता उत्तर देता आले नाही. बाजारभाव, पाऊस, पीक रोग किंवा पीक नुकसानाबद्दल विचारा, किंवा किसान कॉल सेंटर 1800-180-1551 वर कॉल करा.",
         "offer_fair": "{offer} रुपये योग्य भाव आहे. आज {place} मध्ये भाव {ref} रुपये आहे.",
@@ -134,7 +137,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "offer_below_msp": "{offer} रुपये सरकारी हमीभाव {msp} रुपयांपेक्षा कमी आहे. सरकारी खरेदी केंद्रावर विका.",
         "offer_better": "आज {district} मधील {market} बाजारात {price} रुपये मिळत आहे, प्रति क्विंटल {gain} रुपये जास्त.",
         "loss_photos": "आत्ता खराब पिकाचे फोटो काढा, मी दाव्यासाठी वेळ आणि ठिकाणासह नोंद तयार करेन.",
-        "no_prices": "{crop}: {place} मध्ये अलीकडचा बाजारभाव मिळाला नाही.",
+        "no_prices": "आज {place} मधील बाजारांनी {crop} चा भाव कळवलेला नाही.",
         "alert": "इशारा: {date} पासून {threat} चा धोका आहे.",
         "rain_week": "पुढील 7 दिवसांत सुमारे {mm} मिमी पावसाचा अंदाज आहे.",
         "rain_tomorrow": "उद्या {mm} मिमी, शक्यता {chance}%.",
@@ -167,6 +170,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी MSP {msp} रुपिया हे।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी म {price} रुपिया भाव मिलत हे।",
+        "ask_kcc": "तीर के आज के भाव बर किसान कॉल सेंटर 1800-180-1551 म फोन करव।",
         "banned_chem": "ए दवा भारत म बंद हे। एला झन बउरव; सुरक्षित दवा बर तीर के KVK या किसान कॉल सेंटर 1800-180-1551 ले पूछव।",
         "chat_failed": "अभी एकर जवाब नइ दे पाएंव। मंडी भाव, पानी-बादर, फसल के बीमारी या फसल नुकसान बर पूछव, या किसान कॉल सेंटर 1800-180-1551 म फोन करव।",
         "offer_fair": "{offer} रुपिया ठीक भाव हे। आज {place} म भाव {ref} रुपिया हे।",
@@ -174,7 +178,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "offer_below_msp": "{offer} रुपिया सरकारी समर्थन मूल्य {msp} रुपिया ले कम हे। सरकारी खरीदी केंद्र म बेचव।",
         "offer_better": "आज {district} के {market} मंडी म {price} रुपिया मिलत हे, प्रति क्विंटल {gain} रुपिया जादा।",
         "loss_photos": "अभी खराब फसल के फोटो खींचव, मैं क्लेम बर समय अउ जगह के संग रिकॉर्ड बना देहूँ।",
-        "no_prices": "{place} म {crop} के ताजा मंडी भाव नइ मिलिस।",
+        "no_prices": "आज {place} के मंडी ले {crop} के भाव नइ आइस।",
         "alert": "चेतावनी: {date} ले {threat} के खतरा हे।",
         "rain_week": "अवइया 7 दिन म करीब {mm} मिमी पानी गिरे के अनुमान हे।",
         "rain_tomorrow": "कल {mm} मिमी, संभावना {chance}%।",
@@ -396,6 +400,9 @@ def _place_of(slots: dict, data: dict | None, lang: str) -> str | None:
     return place_name(name, lang)
 
 
+INDIA = {"en": "India", "hi": "भारत", "mr": "भारत", "hne": "भारत"}
+
+
 def market_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
     d = data if isinstance(data, dict) else {}
     crop = crop_name(slots.get("crop") or d.get("crop"), lang) or ""
@@ -404,8 +411,14 @@ def market_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
     price = _int(current.get("price"))
     advice = str(d.get("advice") or "no_data")
     if price is None or advice == "no_data":
-        return _end(phrase("no_prices", lang, crop=crop, place=place), lang), {"crop": crop, "place": place,
-                                                                              "prices": None}
+        msp = _int(d.get("msp"))
+        parts = [phrase("no_prices", lang, crop=crop, place=place),
+                 phrase("msp", lang, msp=msp) if msp else None,
+                 phrase("ask_kcc", lang)]
+        return join_words([_end(x, lang) if x else None for x in parts]), {"crop": crop, "place": place,
+                                                                            "prices": None, "msp_rupees": msp}
+    if current.get("level") == "national":
+        place = INDIA.get(template_lang(lang), "India")
     when = spoken_date(current.get("as_of") or d.get("data_as_of"), lang)
     msp = _int(d.get("msp"))
     advice_text = app_text(f"advice_{advice}", lang, weeks=d.get("wait_weeks") or "")

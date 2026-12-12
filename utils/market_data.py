@@ -552,19 +552,26 @@ def get_market_advice(crop: Any, state: Any = None, district: Any = None, *, off
         from utils import live_prices
         if not live_prices.enabled():
             return base
-        return _overlay_live(key, base, (got or {}).get("series") or {}, state_s, district_s, live_prices) or base
+        out = _overlay_live(key, base, (got or {}).get("series") or {}, state_s, district_s, live_prices) or base
+        if not (out.get("current") or {}).get("price"):
+            # Never an empty answer: today's all-India mandi price when the state has none
+            out = _overlay_live(key, base, {}, "India", None, live_prices, national=True) or out
+        return out
     except Exception as e:  # noqa: BLE001 - live prices are optional
         logger.warning(f"Live market overlay failed for {key}/{state_s}: {type(e).__name__}: {e}")
         return base
 
 
 def _overlay_live(key: str, base: dict[str, Any], series: dict[str, float], state: str, district: str | None,
-                  live_prices: Any) -> dict[str, Any] | None:
+                  live_prices: Any, national: bool = False) -> dict[str, Any] | None:
     """base advice with today's live prices, or None when there are none."""
     summary = live_prices.summarize(live_prices.fetch_today(key, state), district)
     current = summary.get("current")
     if not current or not current.get("price"):
         return None
+    if national:
+        current = {**current, "level": "national", "market": None}
+        summary = {**summary, "best": None}  # a far-away state's mandi is no use to this farmer
     analysis = advise(key, series, current, base["msp"])  # empty series: no band, rule-based advice
     analysis["outlook"] = {k: analysis["outlook"][k] for k in ("best_month", "typical_change_pct", "changes")}
     best = summary.get("best")
