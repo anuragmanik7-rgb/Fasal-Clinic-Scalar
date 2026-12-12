@@ -407,7 +407,7 @@ intent is exactly one of:
 - "water": irrigation; when or how much to water the field
 - "loss": crop loss or damage record, crop insurance (PMFBY), claim
 - "helpline": KVK, helpline or phone number, talk to an expert
-- "chat": any other farming question (fertiliser, seed, sowing, harvest, schemes)
+- "chat": any other farming question (fertiliser or urea dose, seed, sowing, harvest, government schemes, PM-KISAN, Kisan Credit Card, loans, interest, subsidies, banned pesticides)
 - "unclear": not about farming, or cannot be understood
 crop: one of {list(CROP_KEYS)} or null (paddy/dhan/धान/भात = "rice", कपास/कापूस/kapas = "cotton", ...).
 state, district: only if named in this message, copied exactly from this list, else null: {places}
@@ -594,6 +594,8 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
             offer = llm.get("offer_price") or offer
             # Repair: keep the rules' slot where the LLM left one out, and the rules' intent if the LLM gave up
             found = {k: llm.get(k) or rules.get(k) for k in ("crop", "state", "district", "problem")}
+            if rules.get("crop"):
+                found["crop"] = rules["crop"]  # a crop word the farmer actually said beats the LLM's guess
             found["intent"] = rules["intent"] if llm["intent"] == "unclear" and rules["intent"] else llm["intent"]
             if found["district"] and found["state"] and _state_of(found["district"], locations) != found["state"]:
                 found["district"] = None

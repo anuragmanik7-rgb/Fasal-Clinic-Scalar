@@ -47,6 +47,8 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "The government MSP is {msp} rupees.",
         "advice": "Advice: {advice}.",
         "best_mandi": "{district} mandi is paying {price} rupees.",
+        "banned_chem": "That pesticide is banned or restricted in India. Please don't use it; ask your nearest KVK or the Kisan Call Centre on 1800-180-1551 for a safe alternative.",
+        "chat_failed": "I couldn't answer that right now. Ask me about mandi prices, rain, crop disease or crop loss, or call the Kisan Call Centre on 1800-180-1551.",
         "offer_fair": "{offer} rupees is a fair price. Today's rate in {place} is {ref} rupees.",
         "offer_low": "{offer} rupees is low. Today's rate in {place} is {ref} rupees, {gap} rupees more. Ask for at least {ref} rupees.",
         "offer_below_msp": "{offer} rupees is below the government MSP of {msp} rupees. Sell at a government procurement centre instead.",
@@ -73,9 +75,9 @@ PHRASES: dict[str, dict[str, str]] = {
         "loss": "To make a crop loss record, take a photo of the damaged crop. For insurance, tell your insurer "
                 "within 72 hours of the damage, or call 14447.",
         "photo": "Fine. Take a clear photo of the sick part of the crop.",
-        "need_crop": "Which crop? Say paddy, wheat or cotton, for example.",
+        "need_crop": "Which crop? I have mandi prices for paddy, wheat, maize, cotton, soybean, groundnut, ragi, tomato, potato, onion and sugarcane.",
         "need_place": "Which district are you in? Say the district name.",
-        "unclear": "Sorry, I didn't catch that. Please say it again, for example: what is the price of paddy?",
+        "unclear": "Sorry, I can help with farming: crop disease, mandi prices, rain, watering, crop loss and helplines. Please ask again, for example: what is the price of paddy?",
         "chat_nokey": "The AI for this question is not switched on yet, the key is not set. You can ask about "
                       "prices, weather, watering, crop disease or the helpline.",
     },
@@ -85,6 +87,8 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी MSP {msp} रुपये है।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी में {price} रुपये भाव मिल रहा है।",
+        "banned_chem": "यह कीटनाशक भारत में प्रतिबंधित है। इसका इस्तेमाल न करें; सुरक्षित विकल्प के लिए नज़दीकी KVK या किसान कॉल सेंटर 1800-180-1551 से पूछें।",
+        "chat_failed": "अभी इसका जवाब नहीं दे पाया। मंडी भाव, बारिश, फसल रोग या फसल नुकसान के बारे में पूछिए, या किसान कॉल सेंटर 1800-180-1551 पर कॉल कीजिए।",
         "offer_fair": "{offer} रुपये सही भाव है। आज {place} में भाव {ref} रुपये है।",
         "offer_low": "{offer} रुपये कम है। आज {place} में भाव {ref} रुपये है, यानी {gap} रुपये ज़्यादा। कम से कम {ref} रुपये माँगिए।",
         "offer_below_msp": "{offer} रुपये सरकारी समर्थन मूल्य {msp} रुपये से कम है। सरकारी खरीदी केंद्र पर बेचिए।",
@@ -111,9 +115,9 @@ PHRASES: dict[str, dict[str, str]] = {
         "loss": "फसल नुकसान का रिकॉर्ड बनाने के लिए खराब फसल की फोटो लीजिए। बीमा के लिए नुकसान के 72 घंटे के "
                 "अंदर बीमा कंपनी को बताएं या 14447 पर फोन करें।",
         "photo": "ठीक है, फसल के बीमार हिस्से की साफ़ फोटो लीजिए।",
-        "need_crop": "कौन सी फसल? जैसे धान, गेहूं या कपास बोलिए।",
+        "need_crop": "कौन सी फसल? मेरे पास धान, गेहूं, मक्का, कपास, सोयाबीन, मूंगफली, रागी, टमाटर, आलू, प्याज़ और गन्ने के मंडी भाव हैं।",
         "need_place": "आपका ज़िला कौन सा है? ज़िले का नाम बोलिए।",
-        "unclear": "माफ़ कीजिए, बात समझ नहीं आई। फिर से बोलिए, जैसे: धान का भाव क्या है?",
+        "unclear": "माफ़ कीजिए, मैं खेती में मदद करता हूँ: फसल रोग, मंडी भाव, बारिश, सिंचाई, फसल नुकसान और हेल्पलाइन। फिर से पूछिए, जैसे: धान का भाव क्या है?",
         "chat_nokey": "इस सवाल के लिए AI अभी चालू नहीं है, key सेट नहीं है। आप भाव, मौसम, सिंचाई, फसल रोग या "
                       "हेल्पलाइन के बारे में पूछ सकते हैं।",
     },
@@ -123,6 +127,8 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी हमीभाव (MSP) {msp} रुपये आहे.",
         "advice": "सल्ला: {advice}.",
         "best_mandi": "{district} बाजारात {price} रुपये भाव मिळत आहे.",
+        "banned_chem": "हे कीटकनाशक भारतात बंदी घातलेले आहे. ते वापरू नका; सुरक्षित पर्यायासाठी जवळच्या KVK किंवा किसान कॉल सेंटर 1800-180-1551 ला विचारा.",
+        "chat_failed": "आत्ता उत्तर देता आले नाही. बाजारभाव, पाऊस, पीक रोग किंवा पीक नुकसानाबद्दल विचारा, किंवा किसान कॉल सेंटर 1800-180-1551 वर कॉल करा.",
         "offer_fair": "{offer} रुपये योग्य भाव आहे. आज {place} मध्ये भाव {ref} रुपये आहे.",
         "offer_low": "{offer} रुपये कमी आहे. आज {place} मध्ये भाव {ref} रुपये आहे, म्हणजे {gap} रुपये जास्त. किमान {ref} रुपये मागा.",
         "offer_below_msp": "{offer} रुपये सरकारी हमीभाव {msp} रुपयांपेक्षा कमी आहे. सरकारी खरेदी केंद्रावर विका.",
@@ -149,9 +155,9 @@ PHRASES: dict[str, dict[str, str]] = {
         "loss": "पीक नुकसानीची नोंद करण्यासाठी खराब पिकाचा फोटो काढा. विम्यासाठी नुकसानीनंतर 72 तासांत विमा "
                 "कंपनीला कळवा किंवा 14447 वर फोन करा.",
         "photo": "ठीक आहे, पिकाच्या खराब भागाचा स्पष्ट फोटो काढा.",
-        "need_crop": "कोणते पीक? उदा. भात, गहू किंवा कापूस सांगा.",
+        "need_crop": "कोणते पीक? माझ्याकडे भात, गहू, मका, कापूस, सोयाबीन, भुईमूग, नाचणी, टोमॅटो, बटाटा, कांदा आणि ऊस यांचे बाजारभाव आहेत.",
         "need_place": "तुमचा जिल्हा कोणता? जिल्ह्याचे नाव सांगा.",
-        "unclear": "माफ करा, नीट समजले नाही. पुन्हा सांगा, उदा.: कापसाचा भाव काय आहे?",
+        "unclear": "माफ करा, मी शेतीसाठी मदत करतो: पीक रोग, बाजारभाव, पाऊस, पाणी, पीक नुकसान आणि हेल्पलाइन. पुन्हा विचारा, उदा.: कापसाचा भाव काय आहे?",
         "chat_nokey": "या प्रश्नासाठी AI सध्या चालू नाही, key सेट केलेली नाही. तुम्ही भाव, हवामान, पाणी, पीक रोग "
                       "किंवा हेल्पलाइनबद्दल विचारू शकता.",
     },
@@ -161,6 +167,8 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी MSP {msp} रुपिया हे।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी म {price} रुपिया भाव मिलत हे।",
+        "banned_chem": "ए दवा भारत म बंद हे। एला झन बउरव; सुरक्षित दवा बर तीर के KVK या किसान कॉल सेंटर 1800-180-1551 ले पूछव।",
+        "chat_failed": "अभी एकर जवाब नइ दे पाएंव। मंडी भाव, पानी-बादर, फसल के बीमारी या फसल नुकसान बर पूछव, या किसान कॉल सेंटर 1800-180-1551 म फोन करव।",
         "offer_fair": "{offer} रुपिया ठीक भाव हे। आज {place} म भाव {ref} रुपिया हे।",
         "offer_low": "{offer} रुपिया कम हे। आज {place} म भाव {ref} रुपिया हे, माने {gap} रुपिया जादा। कम से कम {ref} रुपिया मांगव।",
         "offer_below_msp": "{offer} रुपिया सरकारी समर्थन मूल्य {msp} रुपिया ले कम हे। सरकारी खरीदी केंद्र म बेचव।",
@@ -187,9 +195,9 @@ PHRASES: dict[str, dict[str, str]] = {
         "loss": "फसल नुकसान के रिकॉर्ड बनाए बर खराब फसल के फोटो खींचव। बीमा बर नुकसान के 72 घंटा के भीतर बीमा "
                 "कंपनी ला बतावव या 14447 म फोन करव।",
         "photo": "ठीक हे, फसल के बीमार हिस्सा के साफ फोटो खींचव।",
-        "need_crop": "कोन फसल? जइसे धान, गहूं या कपास बोलव।",
+        "need_crop": "कोन फसल? मोर कर धान, गहूं, मक्का, कपास, सोयाबीन, मूंगफली, रागी, टमाटर, आलू, प्याज अउ गन्ना के मंडी भाव हे।",
         "need_place": "तुंहर जिला कोन हे? जिला के नाव बोलव।",
-        "unclear": "माफी देहू, बात समझ म नइ आइस। फेर से बोलव, जइसे: धान के भाव का हे?",
+        "unclear": "माफी देहू, मैं खेती म मदद करथंव: फसल के बीमारी, मंडी भाव, पानी-बादर, सिंचाई, फसल नुकसान अउ हेल्पलाइन। फेर से पूछव, जइसे: धान के भाव का हे?",
         "chat_nokey": "ए सवाल बर AI अभी चालू नइ हे, key सेट नइ हे। तुमन भाव, मौसम, पानी, फसल के बीमारी या "
                       "हेल्पलाइन बर पूछ सकथव।",
     },
@@ -347,9 +355,14 @@ def join_words(parts: list[str | None], limit: int = MAX_WORDS) -> str:
 _SYMBOLS_RE = re.compile(r"[*#_`>|\[\]]+")
 
 
+# Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada digits -> 0-9
+INDIC_DIGITS = str.maketrans({chr(base + i): str(i) for base in (0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6)
+                              for i in range(10)})
+
+
 def clean_spoken(text: Any) -> str:
-    """No markdown, emojis or Devanagari digits; one line."""
-    s = str(text or "").translate(str.maketrans("०१२३४५६७८९", "0123456789"))
+    """No markdown, emojis or Indic digits; one line."""
+    s = str(text or "").translate(INDIC_DIGITS)
     s = "".join(ch for ch in s if unicodedata.category(ch) not in ("So", "Cs", "Co"))
     s = _SYMBOLS_RE.sub(" ", s)
     return " ".join(s.split()).strip(" \"'")
@@ -511,8 +524,11 @@ def water_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
 def _first_action(d: dict, lang: str) -> str | None:
     treatment = clean_spoken(d.get("treatment"))
     first_sentence = re.split(r"(?<=[.।!?])\s+", treatment)[0] if treatment else ""
+    market_words = ("market", "sell", "price", "mandi", "बेच", "भाव", "मंडी", "बाजार")
     for cand in [*(d.get("recommendations") or []), first_sentence]:
         c = clean_spoken(cand)
+        if any(w in c.lower() for w in market_words):
+            continue  # a disease answer's first step is about the crop, not the market
         if c and len(c) <= 160 and _fits_script(c, lang) and not has_banned(c):
             return c
     return None
@@ -575,7 +591,8 @@ def draft_reply(intent: str, slots: dict, lang: str, *, need: str | None = None,
     if intent == "loss":
         return loss_draft(slots, data, lang)
     if intent == "chat":
-        return phrase("chat_nokey", lang), {"ai": "not available"}
+        key = "chat_failed" if data == "llm_on" else "chat_nokey"
+        return phrase(key, lang), {"ai": "not available" if key == "chat_nokey" else "no answer"}
     return phrase("unclear", lang), {"understood": False}
 
 
@@ -585,7 +602,7 @@ _NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
 
 def _numbers(text: str) -> set[str]:
     out = set()
-    for n in _NUM_RE.findall(text.translate(str.maketrans("०१२३४५६७८९", "0123456789"))):
+    for n in _NUM_RE.findall(text.translate(INDIC_DIGITS)):
         n = n.replace(",", "")
         out.add(n)
         if "." in n:
@@ -648,10 +665,23 @@ def compose(intent: str, slots: dict | None, lang: str = "en", *, need: str | No
         answer = clean_spoken(chat_answer)
         if answer and not has_banned(answer):
             return answer, True
+        if (answer and has_banned(answer)) or has_banned(question):
+            draft, facts = phrase("banned_chem", lang), {"banned_chemical": True}
+            if use_llm and template_lang(lang) != lang:
+                worded = llm_reply(draft, facts, lang, question)
+                if worded:
+                    return worded, True
+            return draft, False
+        if use_llm:
+            data = "llm_on"
     draft, facts = draft_reply(intent, slots or {}, lang, need=need, data=data)
     if template_lang(lang) == "en":
         draft = draft[:1].upper() + draft[1:]
-    if use_llm and not (intent == "chat" and need is None):
+    # Fixed prompts (didn't understand / which crop / which district) are only translated, never reworded
+    fixed = intent == "unclear" or need in ("crop", "place") or (intent == "chat" and need is None)
+    if use_llm and fixed and template_lang(lang) == lang:
+        return draft, False
+    if use_llm and not (intent == "chat" and need is None and template_lang(lang) == lang):
         worded = llm_reply(draft, facts, lang, question)
         if worded:
             return worded, True

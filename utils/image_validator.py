@@ -311,8 +311,8 @@ def validate_image(
     # 3. Otherwise → ACCEPT (let the ML model decide if it's a valid crop)
     is_likely_leaf = True
 
-    if skin_ratio > 0.40:
-        # More than 40% skin pixels → likely a selfie/human photo
+    if skin_ratio > 0.55 and green_score < 0.34:
+        # Mostly skin-coloured and not green → likely a selfie (brown soil behind a green leaf stays valid)
         is_likely_leaf = False
     elif green_score < 0.25 and variance_score < 0.10:
         # Very low green AND very uniform → probably a solid background
@@ -320,7 +320,7 @@ def validate_image(
 
     logger.debug(f"Image validation: green={green_score:.3f}, var={variance_score:.3f}, skin={skin_ratio:.3f}, valid={is_likely_leaf}")
 
-    kind = "person" if skin_ratio > 0.40 else "other"
+    kind = "person" if skin_ratio > 0.55 else "other"
     # When the AI can look, its answer wins over the colour rules (brown soil
     # behind a leaf can look like skin; a selfie on a green wall can look green).
     ai = ai_plant_check(image) if use_ai else None

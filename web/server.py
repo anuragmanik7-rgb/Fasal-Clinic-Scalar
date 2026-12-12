@@ -67,7 +67,7 @@ AUDIO_EXTS = {
 OPENAI_TRANSCRIBE_URL = "https://api.openai.com/v1/audio/transcriptions"
 
 # Voice front door (docs/VOICE_API.md)
-VOICE_DIAGNOSE_TIMEOUT_S = 60.0
+VOICE_DIAGNOSE_TIMEOUT_S = 30.0
 VOICE_FILE_PREFIX = "voice_"
 VOICE_KEEP_FILES = 200           # newest spoken replies kept in models/outputs/
 VOICE_LLM_CHECK_TTL_S = 60.0
@@ -769,7 +769,7 @@ def voice_turn(
     vi = importlib.import_module("utils.voice_intent")
     vr = importlib.import_module("utils.voice_replies")
     text = (_text(body.get("text")) or "")[:1000]
-    lang = (_text(body.get("lang")) or "en").lower()
+    lang = (_text(body.get("lang")) or "en").lower().replace("_", "-").split("-")[0] or "en"  # "hi-IN" -> "hi"
     genai = _genai_module()
     llm = _llm_available(genai)
 
@@ -907,10 +907,18 @@ def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> 
         if resp.status_code != 200:
             logger.error(f"WhatsApp transcription HTTP {resp.status_code}")
             return None
-        return str(resp.json().get("text") or "").strip() or None
+        heard = str(resp.json().get("text") or "").strip()
+        return None if not heard or _echo_of_hint(heard, form.get("prompt")) else heard
     except Exception as e:  # noqa: BLE001
         logger.error(f"WhatsApp transcription failed: {type(e).__name__}")
         return None
+
+
+def _echo_of_hint(text: str, hint: str | None) -> bool:
+    """Silence comes back as the language hint itself ("हिंदी"): treat it as nothing heard."""
+    t = re.sub(r"[\W_]+", "", text.lower())
+    h = re.sub(r"[\W_]+", "", str(hint or "").lower())
+    return bool(t) and bool(h) and (t == h or (len(t) <= 12 and t in h))
 
 
 def _public_base(request: Request) -> str:
@@ -1169,9 +1177,9 @@ def create_app(
             result = await asyncio.to_thread(_call_openai)
         except Exception as e:  # noqa: BLE001
             logger.error(f"OpenAI transcription failed: {e}")
-            return {"error": "failed", "message": str(e)[:200]}
+            return {"error": "failed"}  # details stay in the server log
         text_out = str(result.get("text") or "").strip()
-        if not text_out:
+        if not text_out or _echo_of_hint(text_out, script_hint):
             return {"error": "empty"}
         logger.info(f"OpenAI {stt_model} transcribed {len(text_out)} chars (lang={whisper_lang or 'auto'})")
         return {"text": text_out}
