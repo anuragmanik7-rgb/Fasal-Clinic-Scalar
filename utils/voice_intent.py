@@ -48,7 +48,7 @@ INTENT_WORDS: dict[str, list[str]] = {
     "loss": [
         "बीमा*", "नुकसान*", "मुआवज*", "क्लेम*", "बर्बाद*", "तबाह*", "विमा*", "भरपाई*", "पीएमएफबीवाई",
         "insurance*", "insure*", "loss", "losses", "damage*", "claim*", "compensation*", "bima*", "nuksan*",
-        "barbad*", "pmfby",
+        "barbad*", "pmfby", "ओलावृष्टि*", "ओले", "ओला", "ओलों", "गारपीट*", "hail*", "olavrishti*", "ole",
     ],
     "helpline": [
         "हेल्पलाइन*", "हेल्पलाईन*", "केवीके", "कृषि विज्ञान*", "कृषी विज्ञान*", "नंबर*", "क्रमांक*", "फोन*",
@@ -364,6 +364,10 @@ def rule_parse(text: str, locations: dict[str, list[str]] | None = None) -> dict
     else:
         intent = "chat" if counts.get("chat") else None
 
+    if intent == "diagnose" and counts.get("loss") and any(
+            w in normalize(text) for w in (normalize(x) for x in ("ओला", "ओले", "ओलावृष्टि", "गारपीट", "hail",
+                                                                  "olavrishti", "बाढ़", "flood", "आंधी", "तूफान"))):
+        intent = "loss"  # "ओलावृष्टि से फसल खराब हो गई": weather damage is a loss, not a disease
     state, district = _resolve_places([name for _i, _j, name in place_hits], locations)
     problem = " ".join(str(text).split()[:12])[:80] or None if intent == "diagnose" else None
     return {"intent": intent, "crop": crop_hits[0][2] if crop_hits else None,
@@ -393,7 +397,7 @@ def llm_prompt(text: str, lang: str, context: dict, history: Any, locations: dic
     convo = "\n".join(_history_lines(history)) or "(none)"
     return f"""You read short voice questions from Indian farmers for the Fasal Clinic app.
 Return ONLY one JSON object and nothing else:
-{{"intent": "...", "crop": null, "state": null, "district": null, "problem": null}}
+{{"intent": "...", "crop": null, "state": null, "district": null, "problem": null, "offer_price": null, "distress": false}}
 
 intent is exactly one of:
 - "diagnose": describes symptoms, pests or disease on the crop, or asks how to treat them
@@ -408,6 +412,8 @@ intent is exactly one of:
 crop: one of {list(CROP_KEYS)} or null (paddy/dhan/धान/भात = "rice", कपास/कापूस/kapas = "cotton", ...).
 state, district: only if named in this message, copied exactly from this list, else null: {places}
 problem: the symptom in a few English words (diagnose only), else null.
+offer_price: if the farmer says a trader/buyer offered or quoted a price, that number in rupees (per quintal unless they say per kg), else null. A trader's offer is a "market" question.
+distress: true only if the farmer sounds hopeless or suicidal or talks about ending their life, taking poison or pesticide to die, or not wanting to live; ordinary worry about crop loss is false.
 Previous turn: {prev}. If the message only answers that turn (just a crop or a place), keep its intent.
 Recent conversation:
 {convo}
@@ -464,7 +470,37 @@ def validate_llm(data: dict[str, Any] | None, locations: dict[str, list[str]]) -
             district = None
     problem = _null(data.get("problem"))
     return {"intent": intent, "crop": crop, "state": state, "district": district,
-            "problem": str(problem).strip()[:80] if problem and intent == "diagnose" else None}
+            "problem": str(problem).strip()[:80] if problem and intent == "diagnose" else None,
+            "offer_price": _price(data.get("offer_price")), "distress": data.get("distress") is True}
+
+
+def _price(value: Any) -> int | None:
+    """A rupee amount from the LLM or the rules; None if it isn't a plausible crop price."""
+    try:
+        v = float(str(value).replace(",", "").replace("₹", "").strip())
+    except (TypeError, ValueError):
+        return None
+    return int(round(v)) if 1 <= v <= 100000 else None
+
+
+# "1900 rupaye", "₹1,900", "rs 1900", "1900 का भाव दे रहा है": an amount said with a money or offer word
+_OFFER_RE = re.compile(r"(?:₹|rs\.?|inr)\s*([\d,]{2,7})|([\d,]{2,7})\s*(?:₹|rs\b|rupa|rupe|rupi|रुपय|रुपए|रुपये|रुपया|रूपये|रु\b|टका|ರೂ|రూ|ரூ)",
+                       re.I)
+_OFFER_WORDS = ("व्यापारी", "बेपारी", "दलाल", "आढ़ती", "आढ़तिया", "trader", "buyer", "vyapari", "dalal", "offer",
+                "दे रहा", "दे रहे", "मांग रहा", "बोल रहा", "fair", "सही है", "ठीक है", "देत हे", "व्यापारी")
+
+
+def rule_offer_price(text: str) -> int | None:
+    t = str(text or "").translate(_DEVANAGARI_DIGITS)
+    m = _OFFER_RE.search(t)
+    if m:
+        return _price(m.group(1) or m.group(2))
+    low = t.lower()
+    if any(w in low for w in _OFFER_WORDS):
+        nums = [n for n in re.findall(r"\d[\d,]{1,6}", t) if 2 <= len(n.replace(",", "")) <= 6]
+        if nums:
+            return _price(nums[0])
+    return None
 
 
 def llm_parse(text: str, lang: str, context: dict, history: Any,
@@ -548,10 +584,14 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
     rules = rule_parse(text_s, locations) if text_s else {"intent": None, "crop": None, "state": None,
                                                           "district": None, "problem": None, "rest": 0}
     found, ai = dict(rules), False
+    distress = importlib.import_module("utils.distress").rule_distress(text_s) if text_s else False
+    offer = rule_offer_price(text_s) if text_s else None
     if use_llm and text_s:
         llm = llm_parse(text_s, lang, ctx, history, locations)
         if llm is not None:
             ai = True
+            distress = distress or llm.get("distress") is True
+            offer = llm.get("offer_price") or offer
             # Repair: keep the rules' slot where the LLM left one out, and the rules' intent if the LLM gave up
             found = {k: llm.get(k) or rules.get(k) for k in ("crop", "state", "district", "problem")}
             found["intent"] = rules["intent"] if llm["intent"] == "unclear" and rules["intent"] else llm["intent"]
@@ -559,6 +599,8 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
                 found["district"] = None
 
     intent = found.get("intent")
+    if offer and intent in (None, "unclear", "chat"):
+        intent = "market"  # "व्यापारी 1900 दे रहा है, सही है?" is a price question
     last = ctx.get("last_intent")
     answers_prev = found.get("crop") or found.get("state") or found.get("district")
     bare = rules.get("rest", 0) <= 2  # "धान", "धान की फसल", "रायपुर जिला": an answer, not a new question
@@ -577,9 +619,11 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
         "last_intent": intent if intent != "unclear" else (last if last in INTENTS else None),
         "picked": {"state": picked_state, "district": picked_district},
     }
-    return {"intent": intent, "slots": {"crop": crop_key, "state": st, "district": dist, "problem": problem},
-            "need": need, "context": new_ctx, "ai": ai}
+    slots = {"crop": crop_key, "state": st, "district": dist, "problem": problem}
+    if offer and intent == "market":
+        slots["offer_price"] = offer
+    return {"intent": intent, "slots": slots, "need": need, "context": new_ctx, "ai": ai, "distress": distress}
 
 
 __all__ = ["INTENTS", "CROP_KEYS", "understand", "rule_parse", "llm_parse", "parse_llm_json", "validate_llm",
-           "match_crop", "match_place", "normalize", "tokens"]
+           "match_crop", "match_place", "normalize", "tokens", "rule_offer_price"]

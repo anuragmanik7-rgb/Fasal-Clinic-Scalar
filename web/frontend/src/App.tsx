@@ -9,7 +9,7 @@ import { UiContext, isPhoneLayout, recall, scrollBehavior, store, useUi, type Ui
 import { Header } from "@/components/Header";
 import { AskSection, type AskSeed, type CheckState } from "@/components/Ask";
 import { SpeakBar } from "@/components/SpeakBar";
-import { Welcome } from "@/components/Welcome";
+import { VoiceStart } from "@/components/VoiceStart";
 import { PhotoWell, type PhotoWellHandle } from "@/components/PhotoWell";
 import { DescribeField, LossLocationField, OfflineField, PlaceField, QuickChips, SubmitButton } from "@/components/AdviceForm";
 import { StageLegend } from "@/components/StageLegend";
@@ -541,7 +541,8 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     } else if (card.type === "diagnose") {
       if (result?.data !== card.data) showResult(card.data);
       go("check");
-    } else go("help");
+    } else if (card.type === "loss") go("loss");
+    else go("help");
   };
   const checkState: CheckState = {
     busy,
@@ -580,15 +581,17 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     setAskSeed({ n: Date.now(), ...s });
     go("ask");
   };
-  // first open in this tab: a pop-up with what the app does and its five features; Continue → Ask
+  // first open in this tab: the voice start (one huge mic). Its tap speaks the welcome and then listens
+  // hands-free on the Ask screen; "Type instead" just opens the Ask screen. ?start=1 shows it again.
   const [welcome, setWelcome] = useState(() => {
+    if (params.get("start") === "1") return true;
     try {
       return !sessionStorage.getItem("fc_welcome_seen");
     } catch {
       return true;
     }
   });
-  const closeWelcome = useCallback(() => {
+  const closeWelcome = useCallback((speak: boolean) => {
     setWelcome(false);
     try {
       sessionStorage.setItem("fc_welcome_seen", "1");
@@ -596,6 +599,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
       /* private mode: show it again next time, that's fine */
     }
     go("ask");
+    if (speak) setAskSeed({ n: Date.now(), welcome: true });
   }, []);
   const speakBar = (id: string) => <SpeakBar idPrefix={id} onAsk={(text) => speakFirst({ text })} onListen={() => speakFirst({ listen: true })} />;
 
@@ -620,7 +624,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
 
   return (
     <div className="min-h-dvh" style={{ paddingBottom: barH }}>
-      {welcome && <Welcome onContinue={closeWelcome} />}
+      {welcome && <VoiceStart onStart={() => closeWelcome(true)} onType={() => closeWelcome(false)} onLang={onLang} />}
       <Header theme={theme} onTheme={onTheme} onLang={onLang} nav={<TabStrip {...nav} />} />
 
       <main className="mx-auto w-full max-w-page px-4 md:px-6">

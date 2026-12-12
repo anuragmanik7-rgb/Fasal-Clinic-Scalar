@@ -165,9 +165,98 @@ def _detect_skin_tone(image: Image.Image) -> float:
         return 0.0  # Safe default — don't reject
 
 
+# ── "Is this a plant at all?" — a quick AI look before diagnosis ─────────────
+# The colour checks above miss most selfies, documents and objects, so when an
+# OpenAI key is set we ask a small vision model one yes/no question first.
+NOT_LEAF_SPOKEN = {
+    "person": {
+        "en": "This looks like a photo of a person, not a crop leaf. Please upload a clear close-up photo of the affected leaf.",
+        "hi": "यह किसी व्यक्ति की फोटो लगती है, फसल की पत्ती नहीं। कृपया प्रभावित पत्ती की साफ़, पास से ली गई फोटो भेजें।",
+        "hne": "ए कोनो मनखे के फोटो लागत हे, फसल के पाना नइ। बीमार पाना के साफ, तीर ले खींचे फोटो भेजव।",
+        "mr": "हा एखाद्या व्यक्तीचा फोटो दिसतो, पिकाच्या पानाचा नाही. कृपया बाधित पानाचा स्पष्ट, जवळून काढलेला फोटो पाठवा.",
+        "bn": "এটি একজন মানুষের ছবি মনে হচ্ছে, ফসলের পাতার নয়। দয়া করে আক্রান্ত পাতার কাছ থেকে তোলা পরিষ্কার ছবি পাঠান।",
+        "or": "ଏହା ଜଣେ ମଣିଷର ଫଟୋ ପରି ଲାଗୁଛି, ଫସଲ ପତ୍ରର ନୁହେଁ। ଦୟାକରି ପ୍ରଭାବିତ ପତ୍ରର ପାଖରୁ ଉଠାଯାଇଥିବା ସ୍ପଷ୍ଟ ଫଟୋ ପଠାନ୍ତୁ।",
+        "pa": "ਇਹ ਕਿਸੇ ਵਿਅਕਤੀ ਦੀ ਫੋਟੋ ਲੱਗਦੀ ਹੈ, ਫਸਲ ਦੇ ਪੱਤੇ ਦੀ ਨਹੀਂ। ਕਿਰਪਾ ਕਰਕੇ ਪ੍ਰਭਾਵਿਤ ਪੱਤੇ ਦੀ ਨੇੜਿਓਂ ਲਈ ਸਾਫ਼ ਫੋਟੋ ਭੇਜੋ।",
+        "gu": "આ કોઈ વ્યક્તિનો ફોટો લાગે છે, પાકના પાનનો નહીં. કૃપા કરીને અસરગ્રસ્ત પાનનો નજીકથી લીધેલો સ્પષ્ટ ફોટો મોકલો.",
+        "kn": "ಇದು ಒಬ್ಬ ವ್ಯಕ್ತಿಯ ಫೋಟೋದಂತೆ ಕಾಣುತ್ತದೆ, ಬೆಳೆ ಎಲೆಯದಲ್ಲ. ದಯವಿಟ್ಟು ರೋಗಪೀಡಿತ ಎಲೆಯ ಹತ್ತಿರದ ಸ್ಪಷ್ಟ ಫೋಟೋ ಕಳುಹಿಸಿ.",
+        "te": "ఇది ఒక వ్యక్తి ఫోటోలా ఉంది, పంట ఆకు కాదు. దయచేసి ప్రభావిత ఆకు యొక్క దగ్గరి స్పష్టమైన ఫోటో పంపండి.",
+        "ta": "இது ஒரு நபரின் புகைப்படம் போல் தெரிகிறது, பயிர் இலை அல்ல. பாதிக்கப்பட்ட இலையின் அருகில் எடுத்த தெளிவான புகைப்படத்தை அனுப்பவும்.",
+    },
+    "other": {
+        "en": "This doesn't look like a crop leaf. Please upload a clear close-up photo of the affected leaf.",
+        "hi": "यह फसल की पत्ती की फोटो नहीं लगती। कृपया प्रभावित पत्ती की साफ़, पास से ली गई फोटो भेजें।",
+        "hne": "ए फसल के पाना के फोटो नइ लागत हे। बीमार पाना के साफ, तीर ले खींचे फोटो भेजव।",
+        "mr": "हा पिकाच्या पानाचा फोटो दिसत नाही. कृपया बाधित पानाचा स्पष्ट, जवळून काढलेला फोटो पाठवा.",
+        "bn": "এটি ফসলের পাতার ছবি মনে হচ্ছে না। দয়া করে আক্রান্ত পাতার কাছ থেকে তোলা পরিষ্কার ছবি পাঠান।",
+        "or": "ଏହା ଫସଲ ପତ୍ରର ଫଟୋ ପରି ଲାଗୁନାହିଁ। ଦୟାକରି ପ୍ରଭାବିତ ପତ୍ରର ପାଖରୁ ଉଠାଯାଇଥିବା ସ୍ପଷ୍ଟ ଫଟୋ ପଠାନ୍ତୁ।",
+        "pa": "ਇਹ ਫਸਲ ਦੇ ਪੱਤੇ ਦੀ ਫੋਟੋ ਨਹੀਂ ਲੱਗਦੀ। ਕਿਰਪਾ ਕਰਕੇ ਪ੍ਰਭਾਵਿਤ ਪੱਤੇ ਦੀ ਨੇੜਿਓਂ ਲਈ ਸਾਫ਼ ਫੋਟੋ ਭੇਜੋ।",
+        "gu": "આ પાકના પાનનો ફોટો લાગતો નથી. કૃપા કરીને અસરગ્રસ્ત પાનનો નજીકથી લીધેલો સ્પષ્ટ ફોટો મોકલો.",
+        "kn": "ಇದು ಬೆಳೆ ಎಲೆಯ ಫೋಟೋದಂತೆ ಕಾಣುತ್ತಿಲ್ಲ. ದಯವಿಟ್ಟು ರೋಗಪೀಡಿತ ಎಲೆಯ ಹತ್ತಿರದ ಸ್ಪಷ್ಟ ಫೋಟೋ ಕಳುಹಿಸಿ.",
+        "te": "ఇది పంట ఆకు ఫోటోలా లేదు. దయచేసి ప్రభావిత ఆకు యొక్క దగ్గరి స్పష్టమైన ఫోటో పంపండి.",
+        "ta": "இது பயிர் இலையின் புகைப்படம் போல் தெரியவில்லை. பாதிக்கப்பட்ட இலையின் அருகில் எடுத்த தெளிவான புகைப்படத்தை அனுப்பவும்.",
+    },
+}
+
+_PLANT_PROMPT = (
+    "You check photos sent to a crop-disease app. Answer with JSON only, like "
+    '{"plant": true, "kind": "leaf"}. "plant" is true if the photo mainly shows any plant, '
+    "crop, leaf, stem, fruit, vegetable, grain or a farm field (healthy or diseased, any angle). "
+    '"kind" is one word: leaf, plant, field, fruit, person, animal, document, screen, object, '
+    "blank or other. A person holding a leaf close to the camera counts as plant=true. "
+    "Drawings or pictures of leaves also count as plant=true. If you are unsure, answer plant=true: "
+    "only say false when the photo clearly shows no plant at all."
+)
+
+
+def not_leaf_message(kind: str, lang: str) -> str:
+    table = NOT_LEAF_SPOKEN["person" if kind in ("person", "face", "selfie") else "other"]
+    return table.get(lang) or table["en"]
+
+
+def ai_plant_check(image: Image.Image, timeout: float = 12.0) -> dict[str, Any] | None:
+    """{"plant": bool, "kind": str} from a small vision model, or None when it can't say."""
+    import base64
+    import io
+    import json
+    import os
+    import urllib.request
+
+    key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not key or os.getenv("FASAL_PLANT_CHECK", "1") == "0":
+        return None
+    try:
+        img = image.convert("RGB")
+        img.thumbnail((512, 512))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=80)
+        b64 = base64.b64encode(buf.getvalue()).decode()
+        payload = json.dumps({
+            "model": os.getenv("OPENAI_MODEL", "").strip() or "gpt-4o-mini",
+            "messages": [{"role": "user", "content": [
+                {"type": "text", "text": _PLANT_PROMPT},
+                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}", "detail": "low"}},
+            ]}],
+            "max_tokens": 30, "temperature": 0,
+            "response_format": {"type": "json_object"},
+        }).encode()
+        req = urllib.request.Request(
+            "https://api.openai.com/v1/chat/completions", data=payload,
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode())
+        out = json.loads(data["choices"][0]["message"]["content"] or "{}")
+        if not isinstance(out.get("plant"), bool):
+            return None
+        return {"plant": out["plant"], "kind": str(out.get("kind") or "other").lower()[:20]}
+    except Exception as e:  # never block a diagnosis because the check failed
+        logger.warning(f"Plant check skipped: {e}")
+        return None
+
+
 def validate_image(
     image: Image.Image | None,
     lang: str = "en",
+    use_ai: bool = True,
 ) -> dict[str, Any]:
     """
     Validate if uploaded image is a crop leaf.
@@ -231,13 +320,21 @@ def validate_image(
 
     logger.debug(f"Image validation: green={green_score:.3f}, var={variance_score:.3f}, skin={skin_ratio:.3f}, valid={is_likely_leaf}")
 
+    kind = "person" if skin_ratio > 0.40 else "other"
+    # When the AI can look, its answer wins over the colour rules (brown soil
+    # behind a leaf can look like skin; a selfie on a green wall can look green).
+    ai = ai_plant_check(image) if use_ai else None
+    if ai is not None:
+        is_likely_leaf = ai["plant"]
+        kind = "plant" if ai["plant"] else ai["kind"]
+
     if not is_likely_leaf:
         return {
             "is_valid": False,
             "reason": "not_leaf",
-            "message": VALIDATION_MESSAGES["not_leaf"].get(
-                lang, VALIDATION_MESSAGES["not_leaf"]["en"]
-            ),
+            "message": not_leaf_message(kind, lang),
+            "kind": kind,
+            "checked_by": "ai" if ai is not None else "colour",
             "green_score": round(green_score, 3),
             "variance_score": round(variance_score, 3),
             "skin_ratio": round(skin_ratio, 3),
@@ -256,4 +353,4 @@ def validate_image(
 
 
 # Export
-__all__ = ["validate_image", "VALIDATION_MESSAGES"]
+__all__ = ["validate_image", "VALIDATION_MESSAGES", "ai_plant_check", "not_leaf_message"]

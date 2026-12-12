@@ -11,9 +11,9 @@ export type MicPhase = "idle" | "listening" | "busy";
 export type MicError = "no_key" | "blocked" | "nothing" | "failed";
 
 /** Silence after speech that ends a recording, and the limits around it. */
-const SILENCE_MS = 1500;
-const NO_SPEECH_MS = 8000;
-const MAX_MS = 30000;
+const SILENCE_MS = 1200;
+const NO_SPEECH_MS = 7000;
+const MAX_MS = 25000;
 
 /* ── /api/voice/status, asked once per page ─────────────────────────── */
 const OFF: VoiceStatus = { stt: false, llm: false, tts: true, stt_model: null, llm_model: null };
@@ -97,9 +97,11 @@ interface SpeechInputOptions {
   onInterim?: (text: string) => void;
   /** gets a --level custom property (0–1) while the server path records */
   meterRef?: RefObject<HTMLElement | null>;
+  /** no speech was heard (the hands-free loop re-prompts once, then pauses) */
+  onNothing?: () => void;
 }
 
-export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRef }: SpeechInputOptions) {
+export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRef, onNothing }: SpeechInputOptions) {
   const [phase, setPhase] = useState<MicPhase>("idle");
   const [error, setErrorState] = useState<MicError | null>(null);
   // a listen the page started by itself (after a reply that asked a question) fails quietly
@@ -110,15 +112,15 @@ export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRe
   const stopRef = useRef<(() => void) | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
   // the latest callbacks, so a recording started before a re-render reports to the current ones
-  const cb = useRef({ onText, onInterim });
-  cb.current = { onText, onInterim };
+  const cb = useRef({ onText, onInterim, onNothing });
+  cb.current = { onText, onInterim, onNothing };
 
   useEffect(() => () => cancelRef.current?.(), []);
 
   const startServer = useCallback(async () => {
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) {
       setError((e as DOMException)?.name === "NotAllowedError" ? "blocked" : "failed");
       return;
@@ -201,6 +203,7 @@ export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRe
       if (silentEnd || blob.size < 1200) {
         setPhase("idle");
         setError("nothing");
+        cb.current.onNothing?.();
         return;
       }
       const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "mp4" : type.includes("wav") ? "wav" : "webm";
@@ -209,7 +212,11 @@ export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRe
         const res = await backend.transcribe(blob, `speech.${ext}`, lang);
         setPhase("idle");
         if (res.text?.trim()) cb.current.onText(res.text.trim());
-        else setError(res.error === "no_key" ? "no_key" : res.error === "empty" || res.error === "empty_audio" ? "nothing" : "failed");
+        else {
+          const nothing = res.error === "empty" || res.error === "empty_audio";
+          setError(res.error === "no_key" ? "no_key" : nothing ? "nothing" : "failed");
+          if (nothing) cb.current.onNothing?.();
+        }
       } catch {
         setPhase("idle");
         setError("failed");
@@ -276,7 +283,10 @@ export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRe
       if (text) cb.current.onText(text);
       else if (err === "not-allowed" || err === "service-not-allowed") setError("blocked");
       else if (err === "network" || err === "language-not-supported" || err === "audio-capture") setError("failed");
-      else setError("nothing");
+      else {
+        setError("nothing");
+        cb.current.onNothing?.();
+      }
     };
     stopRef.current = () => r.stop();
     cancelRef.current = () => {

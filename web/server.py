@@ -18,6 +18,7 @@ import json
 import logging
 import math
 import os
+import re
 import threading
 import time
 import uuid
@@ -74,7 +75,21 @@ VOICE_GOTO = {"market": "market", "weather": "weather", "water": "weather", "los
               "helpline": "help", "photo": "check", "diagnose": "check"}
 # card.type names the payload: water answers from the same weather-advice payload
 VOICE_CARD_TYPES = {"market": "market", "weather": "weather", "water": "weather",
-                    "diagnose": "diagnose", "helpline": "helpline"}
+                    "diagnose": "diagnose", "helpline": "helpline", "loss": "loss"}
+# Spoken when the farmer taps "start": the app is used by voice from the first second
+VOICE_WELCOME = {
+    "en": "Welcome to Fasal Clinic. I'm ready. Tell me what you need: a sick crop, the mandi price, rain, or crop loss.",
+    "hi": "फसल क्लिनिक में आपका स्वागत है। मैं तैयार हूँ। बताइए, क्या चाहिए: फसल की बीमारी, मंडी भाव, बारिश, या फसल नुकसान।",
+    "hne": "फसल क्लिनिक म तुंहर स्वागत हे। मैं तियार हंव। बतावव, का चाही: फसल के बीमारी, मंडी भाव, पानी-बादर, या फसल नुकसान।",
+    "mr": "फसल क्लिनिकमध्ये आपले स्वागत आहे. मी तयार आहे. सांगा, काय हवे: पिकाचा रोग, बाजारभाव, पाऊस, की पीक नुकसान.",
+    "bn": "ফসল ক্লিনিকে আপনাকে স্বাগত। আমি প্রস্তুত। বলুন, কী দরকার: ফসলের রোগ, মান্ডির দাম, বৃষ্টি, নাকি ফসলের ক্ষতি।",
+    "or": "ଫସଲ କ୍ଲିନିକକୁ ସ୍ୱାଗତ। ମୁଁ ପ୍ରସ୍ତୁତ। କୁହନ୍ତୁ, କ'ଣ ଦରକାର: ଫସଲ ରୋଗ, ମଣ୍ଡି ଦର, ବର୍ଷା, ନା ଫସଲ କ୍ଷତି।",
+    "pa": "ਫਸਲ ਕਲੀਨਿਕ ਵਿੱਚ ਤੁਹਾਡਾ ਸੁਆਗਤ ਹੈ। ਮੈਂ ਤਿਆਰ ਹਾਂ। ਦੱਸੋ, ਕੀ ਚਾਹੀਦਾ ਹੈ: ਫਸਲ ਦੀ ਬਿਮਾਰੀ, ਮੰਡੀ ਦਾ ਭਾਅ, ਮੀਂਹ, ਜਾਂ ਫਸਲ ਦਾ ਨੁਕਸਾਨ।",
+    "gu": "ફસલ ક્લિનિકમાં આપનું સ્વાગત છે. હું તૈયાર છું. કહો, શું જોઈએ: પાકનો રોગ, મંડીનો ભાવ, વરસાદ, કે પાકનું નુકસાન.",
+    "kn": "ಫಸಲ್ ಕ್ಲಿನಿಕ್‌ಗೆ ಸ್ವಾಗತ. ನಾನು ಸಿದ್ಧ. ಹೇಳಿ, ಏನು ಬೇಕು: ಬೆಳೆ ರೋಗ, ಮಂಡಿ ಬೆಲೆ, ಮಳೆ, ಅಥವಾ ಬೆಳೆ ನಷ್ಟ.",
+    "te": "ఫసల్ క్లినిక్‌కు స్వాగతం. నేను సిద్ధంగా ఉన్నాను. చెప్పండి, ఏం కావాలి: పంట రోగం, మండి ధర, వర్షం, లేదా పంట నష్టం.",
+    "ta": "ஃபசல் கிளினிக்கிற்கு வரவேற்கிறோம். நான் தயார். சொல்லுங்கள், என்ன வேண்டும்: பயிர் நோய், மண்டி விலை, மழை, அல்லது பயிர் இழப்பு.",
+}
 
 PLACEHOLDER_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -708,8 +723,19 @@ def _voice_card(intent: str, slots: dict[str, Any], lang: str,
     """Run the feature the intent asks for, with the same functions its endpoint calls; its payload."""
     crop, state, district = slots.get("crop"), slots.get("state"), slots.get("district")
     if intent == "market":
-        return importlib.import_module("utils.market_data").get_market_advice(
-            crop or "", state or "", district or "", offline=False)
+        md = importlib.import_module("utils.market_data")
+        advice = md.get_market_advice(crop or "", state or "", district or "", offline=False)
+        offer = slots.get("offer_price")
+        verdict_fn = getattr(md, "fair_price_verdict", None)
+        if offer and verdict_fn and isinstance(advice, dict):
+            try:
+                verdict = verdict_fn(advice, offer)
+            except Exception as e:  # noqa: BLE001 - the plain price answer still works
+                logger.warning(f"Fair-price check failed: {e}")
+                verdict = None
+            if verdict:
+                advice = {**advice, "offer": verdict}
+        return advice
     if intent in ("weather", "water"):
         return importlib.import_module("utils.weather_risk").get_weather_advice(
             crop or None, state or None, district or None, lat=None, lon=None, soil=None, stage=None,
@@ -717,6 +743,10 @@ def _voice_card(intent: str, slots: dict[str, Any], lang: str,
     if intent == "helpline":
         return importlib.import_module("utils.helpline").get_helpline_info(
             state or "", district=district or "", lang=lang)
+    if intent == "loss":
+        # What the weather data saw in the farmer's district: hail, storm, very heavy rain
+        tl = importlib.import_module("utils.voice_replies").template_lang(lang)
+        return importlib.import_module("utils.storm_check").check(state, district, tl)
     if intent == "diagnose":
         lat, lon = _coords_for(district or "")
         # The crop may come from an earlier turn: name it so the pipeline's text routing sees it
@@ -747,6 +777,15 @@ def voice_turn(
                       context=body.get("context"), history=body.get("history"), crop=body.get("crop"),
                       use_llm=llm)
     intent, slots, need, context = u["intent"], u["slots"], u["need"], u["context"]
+
+    if u.get("distress"):
+        # A farmer in distress: no crop advice this turn, a gentle answer and the call screen
+        ds = importlib.import_module("utils.distress")
+        reply = ds.reply(lang)
+        logger.info("Voice turn: distress detected, showing helplines")
+        return {"intent": "distress", "slots": slots, "reply": reply,
+                "audio": _voice_audio(reply, lang if lang in ds.REPLY else "en"), "need": None,
+                "card": ds.card(lang), "goto": None, "context": context, "ai": bool(u.get("ai"))}
 
     card, chat_answer = None, None
     if need is None and intent in VOICE_CARD_TYPES:
@@ -1152,6 +1191,27 @@ def create_app(
         stt_model = (os.getenv("OPENAI_TRANSCRIBE_MODEL", "").strip() or "gpt-4o-mini-transcribe") if stt else None
         return {"stt": stt, "llm": llm, "tts": True, "stt_model": stt_model, "llm_model": llm_model}
 
+    @app.get("/api/voice/welcome")
+    def voice_welcome(lang: str = "en"):
+        code = (lang or "en").strip().lower()
+        text = VOICE_WELCOME.get(code) or VOICE_WELCOME["en"]
+        return {"lang": code if code in VOICE_WELCOME else "en", "text": text,
+                "audio": _voice_audio(text, code if code in VOICE_WELCOME else "en")}
+
+    @app.get("/api/storm-check")
+    def storm_check(state: str = "", district: str = "", lang: str = "en"):
+        """Hail / storm / very heavy rain in the district in the last 3 days (and the next 2)."""
+        try:
+            vr = importlib.import_module("utils.voice_replies")
+            tl = vr.template_lang(lang)
+            out = importlib.import_module("utils.storm_check").check(state or None, district or None, tl)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"/api/storm-check failed: {e}")
+            return {"events": [], "past": [], "coming": [], "notice": None, "audio": None}
+        notice = out.get("notice")
+        out["audio"] = _voice_audio(notice, out.get("notice_lang") or "en") if notice else None
+        return jsonable(out)
+
     @app.post("/api/voice")
     async def voice(request: Request):
         try:
@@ -1217,10 +1277,19 @@ def create_app(
                                        question=caption or "", use_llm=llm, chat_answer=None)
             return {"reply": reply, "audio": _voice_audio(reply, vr.spoken_lang(lang, worded))}
 
+        def storm(ctx: dict[str, Any], lang: str) -> dict[str, Any] | None:
+            tl = importlib.import_module("utils.voice_replies").template_lang(lang)
+            return importlib.import_module("utils.storm_check").check(ctx.get("state"), ctx.get("district"), tl)
+
+        def save_loss_photo(raw: bytes, claim_id: str, n: int) -> None:
+            safe = re.sub(r"[^A-Za-z0-9-]", "", claim_id)[:24]
+            (outputs_dir() / f"lossphoto_{safe}_{n}.jpg").write_bytes(raw)  # .jpg is never served
+
         try:
             out = await asyncio.to_thread(
                 wa.handle_message, form, base_url=base, transcribe=transcribe_audio_bytes, answer=answer,
-                diagnose_photo=photo, languages=i18n.LANGUAGES, strings=i18n.WEB_STRINGS)
+                diagnose_photo=photo, languages=i18n.LANGUAGES, strings=i18n.WEB_STRINGS, storm=storm,
+                save_loss_photo=save_loss_photo)
             logger.info(f"WhatsApp: kind={out.get('kind')} lang={out.get('lang')} sent={out.get('sent')} "
                         f"audio={out.get('audio')}")
         except Exception as e:  # noqa: BLE001 - always answer Twilio with 200

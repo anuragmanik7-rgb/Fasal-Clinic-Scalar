@@ -1,6 +1,7 @@
 // UI copy comes from GET /api/meta `strings` (utils/i18n.py WEB_STRINGS).
 // These English fallbacks cover only keys WEB_STRINGS does not have yet; move them there to localize them.
 import type { Advice, Alternative, Compliance, MarketAdvice, MarketReason, ResultData, Violation } from "./api";
+import { VF_STRINGS } from "./vf-strings";
 
 export const FALLBACK_STRINGS: Record<string, string> = {
   pick_place: "Choose your state and district above to see advice for your farm.",
@@ -168,7 +169,7 @@ export function makeT(all: Record<string, Record<string, string>> | undefined, l
   const cur = all?.[lang] ?? {};
   const en = all?.en ?? {};
   return (key, vars) => {
-    let s = cur[key] ?? en[key] ?? FALLBACK_STRINGS[key] ?? key;
+    let s = cur[key] ?? VF_STRINGS[lang]?.[key] ?? en[key] ?? VF_STRINGS.en[key] ?? FALLBACK_STRINGS[key] ?? key;
     if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(v);
     return s;
   };

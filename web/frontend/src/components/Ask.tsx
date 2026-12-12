@@ -1,9 +1,10 @@
 // "Ask": the voice-first front door (docs/VOICE_API.md). One big mic: tap, speak in your language, and the answer is
 // spoken back with a small card for the price, the rain or the diagnosis. Each reply's context (crop, place, last
 // question) goes back with the next turn, so a follow-up can be just "and wheat?". Typing always works too.
-import { Camera, Languages, MapPin, Mic, RotateCcw, Send, Sprout, Square, Volume2 } from "lucide-react";
+import { Camera, CloudHail, Languages, MapPin, Mic, Pause, RotateCcw, Send, Sprout, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
-import type { DeviceFix, ResultData, VoiceCard, VoiceContext, VoiceIntent, VoiceReply, VoiceTurn } from "@/lib/api";
+import { fetchStormCheck, fetchWelcome, type DeviceFix, type DistressCard, type LossCard, type ResultData, type StormCheck, type VoiceCard, type VoiceContext, type VoiceIntent, type VoiceReply, type VoiceTurn } from "@/lib/api";
+import { startBargeIn, type BargeIn } from "@/lib/bargein";
 import type { Section } from "@/lib/route";
 import { adviceSteps, isUncertain } from "@/lib/text";
 import { scrollBehavior, useUi } from "@/lib/ui";
@@ -12,6 +13,7 @@ import { audioPlayer, sttMode, speakText, stopSpeaking, unlockAudio, useSpeechIn
 import { PlaceField } from "./AdviceForm";
 import { RowArrow, Working } from "./marks";
 import { VoiceCardView } from "./VoiceCards";
+import { DistressOverlay } from "./DistressOverlay";
 
 /** Crops offered as chips when a reply needs one. */
 const VOICE_CROPS = ["rice", "wheat", "maize", "cotton", "soybean", "tomato", "potato", "onion"] as const;
@@ -60,6 +62,15 @@ export interface AskSeed {
   n: number;
   text?: string;
   listen?: boolean;
+  /** the voice start was tapped: speak the welcome, then listen hands-free */
+  welcome?: boolean;
+}
+
+/** 72 hours from the latest storm event (a date or a time), in hours left; null without events. */
+function hoursLeft(events: { date: string }[]): number | null {
+  const times = events.map((e) => new Date(e.date.length <= 10 ? `${e.date}T18:00:00` : e.date).getTime()).filter((x) => !Number.isNaN(x));
+  if (!times.length) return null;
+  return (Math.max(...times) + 72 * 3600_000 - Date.now()) / 3600_000;
 }
 
 interface Props {
@@ -93,23 +104,60 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
   const fileRef = useRef<HTMLInputElement>(null);
   const lastRef = useRef<HTMLLIElement>(null);
   const askedRef = useRef<HTMLLIElement>(null); // the farmer's latest question
-  const awaitCheck = useRef<{ seq: number; id: number } | null>(null);
+  const awaitCheck = useRef<{ seq: number; id: number; loss?: boolean } | null>(null);
   const msgsRef = useRef(msgs);
   msgsRef.current = msgs;
+  // hands-free: after every reply the mic opens again by itself, until Stop (or two silent tries)
+  const [handsFree, setHandsFreeState] = useState(false);
+  const handsFreeRef = useRef(false);
+  const setHandsFree = (on: boolean) => {
+    handsFreeRef.current = on;
+    setHandsFreeState(on);
+  };
+  const repromptRef = useRef(0);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const bargeRef = useRef<BargeIn | null>(null);
+  const micUsedRef = useRef(false);
+  const lossWordsRef = useRef<string | null>(null);
+  // the distress screen (a reply with a "distress" card), and whether its dialer is about to open
+  const [distress, setDistress] = useState<{ id: number; data: DistressCard; text: string } | null>(null);
+  const [dialing, setDialing] = useState(false);
+  const dialTimer = useRef(0);
+  const distressRef = useRef(distress);
+  distressRef.current = distress;
+  // hail / heavy rain / strong wind at the farmer's place in the last days
+  const [storm, setStorm] = useState<StormCheck | null>(null);
+  const stormAsk = useRef<Promise<StormCheck | null> | null>(null);
+  const stormSaid = useRef(false);
 
   /* ── speaking a reply ─────────────────────────────────────────────── */
   const listenAgain = useRef<() => void>(() => {});
+  const interruptRef = useRef<() => void>(() => {});
+  const stopBarge = () => {
+    bargeRef.current?.stop();
+    bargeRef.current = null;
+  };
   const play = useCallback(
-    (m: AssistantMsg) => {
+    (m: AssistantMsg, after?: () => void) => {
       stopSpeaking();
+      stopBarge();
       setSpeaking(m.id);
       let ended = false;
+      // never talk over the farmer: while the reply plays, a voice on the mic stops it (once the mic is in use)
+      if (handsFreeRef.current || micUsedRef.current) bargeRef.current = startBargeIn(() => interruptRef.current());
       const finish = (listen: boolean) => {
         if (ended) return;
         ended = true;
+        stopBarge();
         setSpeaking((cur) => (cur === m.id ? null : cur));
-        // the reply asked for a crop or a place: listen for the answer (server speech only, it needs no new tap)
-        if (listen && (m.need === "crop" || m.need === "place") && msgsRef.current.at(-1)?.id === m.id) listenAgain.current();
+        if (!listen) return;
+        if (after) return after();
+        if (m.card?.type === "distress") return; // the call screen takes over
+        const isLast = msgsRef.current.at(-1)?.id === m.id;
+        if (!isLast || !activeRef.current) return;
+        // hands-free: listen again after every answer; otherwise only when the reply asked for a crop or a place
+        if ((handsFreeRef.current && m.need !== "photo") || m.need === "crop" || m.need === "place") listenAgain.current();
       };
       const done = () => finish(true);
       const fallback = () => {
@@ -127,6 +175,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     [lang],
   );
   const silence = () => {
+    stopBarge();
     stopSpeaking();
     setSpeaking(null);
   };
@@ -167,6 +216,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
         const di = slot("district");
         onPlace(st, di && meta.states[st].includes(di) ? di : meta.states[st][0]);
       }
+      repromptRef.current = 0;
       msg = {
         id: aid,
         role: "assistant",
@@ -185,8 +235,38 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     }
     setMsgs((ms) => ms.map((m) => (m.id === aid ? msg : m)));
     setThinking(false);
+    if (msg.card?.type === "distress") {
+      openDistress(msg, msg.card.data);
+      return;
+    }
     play(msg);
     if (msg.need === "photo") fileRef.current?.click(); // opens only while the tap still counts; the button stays
+  };
+
+  /* ── the safety net: a calm call screen, then the phone's dialer ───── */
+  const dial = (id: number, tel: string) => {
+    window.clearTimeout(dialTimer.current);
+    if (distressRef.current?.id !== id) return; // the farmer went back
+    setDialing(true);
+    window.setTimeout(() => {
+      if (distressRef.current?.id === id) window.location.href = tel;
+    }, 600);
+  };
+  const openDistress = (msg: AssistantMsg, data: DistressCard) => {
+    speech.cancel();
+    const tel = data.primary_tel || data.numbers?.[0]?.tel || "tel:14416";
+    setDialing(false);
+    setDistress({ id: msg.id, data, text: msg.text });
+    distressRef.current = { id: msg.id, data, text: msg.text };
+    play(msg, () => dial(msg.id, tel));
+    if (!msg.audio) dialTimer.current = window.setTimeout(() => dial(msg.id, tel), 5000);
+  };
+  const closeDistress = () => {
+    window.clearTimeout(dialTimer.current);
+    setDistress(null);
+    distressRef.current = null;
+    setDialing(false);
+    silence();
   };
 
   /* ── the mic ──────────────────────────────────────────────────────── */
@@ -198,11 +278,34 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     onInterim: setInterim,
     onText: (s) => {
       setInterim("");
+      repromptRef.current = 0;
       void ask(s);
+    },
+    onNothing: () => {
+      if (!handsFreeRef.current || !activeRef.current || distressRef.current) return;
+      if (repromptRef.current < 1) {
+        // one gentle re-prompt, then listen once more
+        repromptRef.current++;
+        speakText(t("hf_reprompt"), lang, () => window.setTimeout(() => listenAgain.current(), 150));
+      } else {
+        repromptRef.current = 0;
+        setHandsFree(false); // two silences: pause; the mic is one tap away
+      }
     },
   });
   listenAgain.current = () => {
-    if (mode === "server" && speech.phase === "idle") speech.start(true);
+    if (distressRef.current || !activeRef.current) return;
+    if (mode && mode !== "none" && speech.phase === "idle") {
+      micUsedRef.current = true;
+      speech.start(true);
+    }
+  };
+  // the farmer started talking over a reply (or tapped it): stop the reply and listen
+  interruptRef.current = () => {
+    stopBarge();
+    stopSpeaking();
+    setSpeaking(null);
+    window.setTimeout(() => listenAgain.current(), 60);
   };
   const listening = speech.phase === "listening";
   const working = speech.phase === "busy" || thinking;
@@ -212,13 +315,65 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     if (speaking != null) silence();
     if (working) return;
     setInterim("");
+    micUsedRef.current = true;
+    repromptRef.current = 0;
+    setHandsFree(true); // voice-first: once the farmer speaks, the conversation stays hands-free
     speech.start();
+  };
+  const stopHandsFree = () => {
+    setHandsFree(false);
+    speech.cancel();
+    silence();
+  };
+
+  /* ── the spoken welcome (from the voice start), then a storm notice, then listening ── */
+  const loadStorm = useCallback(() => {
+    if (!place.state || !place.district) return null;
+    const p = fetchStormCheck(place.state, place.district, lang);
+    stormAsk.current = p;
+    void p.then((r) => {
+      if (stormAsk.current === p) setStorm(r && r.notice ? r : null);
+    });
+    return p;
+  }, [place.state, place.district, lang]);
+  useEffect(() => {
+    stormSaid.current = false;
+    loadStorm();
+  }, [loadStorm]);
+
+  const stormCard = (r: StormCheck): VoiceCard => {
+    const data: LossCard = { events: r.events, hours_left: hoursLeft(r.events), deadline: null, helpline: "14447", steps: [], claim: null, place: place.district || null };
+    return { type: "loss", data };
+  };
+  const sayStorm = async (then: () => void) => {
+    const p = stormAsk.current;
+    const r = p ? await Promise.race([p, new Promise<null>((res) => window.setTimeout(() => res(null), 3000))]) : null;
+    if (!r?.notice || stormSaid.current) return then();
+    stormSaid.current = true;
+    const nid = ++idRef.current;
+    const m: AssistantMsg = { id: nid, role: "assistant", text: r.notice, audio: r.audio, card: stormCard(r), intent: "loss" };
+    setMsgs((ms) => [...ms, m]);
+    play(m, then);
+  };
+  const welcome = async () => {
+    silence();
+    speech.cancel();
+    micUsedRef.current = true;
+    repromptRef.current = 0;
+    setHandsFree(true);
+    const wid = ++idRef.current;
+    setMsgs((ms) => [...ms, { id: wid, role: "assistant", text: "", pending: "voice" }]);
+    const w = await fetchWelcome(lang);
+    const m: AssistantMsg = { id: wid, role: "assistant", text: w?.text || t("vs_welcome"), audio: w?.audio ?? null, intent: "chat" };
+    setMsgs((ms) => ms.map((x) => (x.id === wid ? m : x)));
+    play(m, () => void sayStorm(() => listenAgain.current()));
   };
   // a question or mic tap handed over from another tab
   const seedN = seed?.n;
   useEffect(() => {
     if (!seed) return;
-    if (seed.text) void ask(seed.text);
+    if (seed.welcome) void welcome();
+    else if (seed.text) void ask(seed.text);
     else if (seed.listen && !listening && !working) {
       if (speaking != null) silence();
       setInterim("");
@@ -233,18 +388,30 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
   }, [active, cancelListening]);
   useEffect(() => () => {
     abortRef.current?.abort();
+    bargeRef.current?.stop();
+    window.clearTimeout(dialTimer.current);
     stopSpeaking();
   }, []);
 
   /* ── a photo for the check, when a reply asked for one ────────────── */
-  const pickPhoto = () => fileRef.current?.click();
+  const pickPhoto = () => {
+    lossWordsRef.current = null;
+    fileRef.current?.click();
+  };
+  const pickLossPhoto = () => {
+    lossWordsRef.current = t("ls_photo_words");
+    silence();
+    fileRef.current?.click();
+  };
   const onPhoto = (f: File) => {
     silence();
-    const asked = [...msgsRef.current].reverse().find((m): m is AssistantMsg => m.role === "assistant" && m.need === "photo")?.asked ?? "";
+    const asked =
+      lossWordsRef.current ?? [...msgsRef.current].reverse().find((m): m is AssistantMsg => m.role === "assistant" && m.need === "photo")?.asked ?? "";
     const fid = ++idRef.current;
     const aid = ++idRef.current;
     setMsgs((ms) => [...ms, { id: fid, role: "farmer", text: asked, photoUrl: URL.createObjectURL(f) }, { id: aid, role: "assistant", text: "", pending: "check" }]);
-    awaitCheck.current = { seq: check.seq, id: aid };
+    awaitCheck.current = { seq: check.seq, id: aid, loss: !!lossWordsRef.current };
+    lossWordsRef.current = null;
     onCheck(f, asked);
   };
   useEffect(() => {
@@ -254,10 +421,15 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     let msg: AssistantMsg;
     if (check.result) {
       const r = check.result;
-      const name = !isUncertain(r) && r.diagnosis ? r.diagnosis.name : t("uncertain_title");
-      const first = adviceSteps(r)[0];
-      const stop = ["hi", "hne", "mr", "bn", "or", "pa"].includes(lang) ? "।" : ".";
-      msg = { id: w.id, role: "assistant", text: first ? `${name}${stop} ${first}` : name, audio: r.audio_url, card: { type: "diagnose", data: r }, intent: "photo" };
+      if (r.diagnosis?.invalid_image) {
+        // not a leaf (a selfie, a document...): say so plainly and ask for a leaf photo
+        msg = { id: w.id, role: "assistant", text: r.treatment || t("uncertain_title"), audio: r.audio_url, need: "photo", intent: "photo" };
+      } else {
+        const name = !isUncertain(r) && r.diagnosis ? r.diagnosis.name : t("uncertain_title");
+        const first = adviceSteps(r)[0];
+        const stop = ["hi", "hne", "mr", "bn", "or", "pa"].includes(lang) ? "।" : ".";
+        msg = { id: w.id, role: "assistant", text: first ? `${name}${stop} ${first}` : name, audio: r.audio_url, card: { type: "diagnose", data: r }, intent: "photo", goto: w.loss ? "loss" : undefined };
+      }
     } else {
       const code = check.error;
       msg = { id: w.id, role: "assistant", error: true, text: code === "timeout" ? t("error_timeout") : code === "bad_image" ? t("uncertain_title") : t("error_generic") };
@@ -282,6 +454,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     abortRef.current?.abort();
     speech.cancel();
     silence();
+    setHandsFree(false);
     awaitCheck.current = null;
     ctxRef.current = null;
     setThinking(false);
@@ -297,7 +470,9 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
       ? t("voice_thinking")
       : speaking != null
         ? t("voice_speaking")
-        : err === "no_key"
+        : handsFree && err === "nothing"
+          ? t("hf_reprompt")
+          : err === "no_key"
           ? t("voice_no_key")
           : err === "blocked"
             ? t("voice_mic_blocked")
@@ -306,7 +481,8 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
               : err === "failed"
                 ? t("transcribe_failed")
                 : t("mic_start");
-  const hint = listening ? t("mic_stop") : speaking != null ? t("voice_tap_to_talk") : "";
+  const pausedHint = !handsFree && micUsedRef.current && !listening && !working && speaking == null ? t("hf_paused") : "";
+  const hint = listening ? t("mic_stop") : speaking != null ? (handsFree ? t("hf_tap_interrupt") : t("voice_tap_to_talk")) : pausedHint;
   const noVoice = mode === "none";
   const empty = msgs.length === 0;
   const lastId = msgs.at(-1)?.id;
@@ -390,6 +566,27 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
         </h1>
         <p className="mt-3 max-w-[44ch] text-ink-soft">{t("ask_lead")}</p>
 
+        {storm?.notice && (
+          <button
+            type="button"
+            onClick={() => {
+              unlockAudio();
+              pickLossPhoto();
+            }}
+            className="fade-in mt-4 flex w-full items-start gap-3 rounded-md border border-l-4 border-rule border-l-laterite bg-card px-4 py-3 text-left"
+          >
+            <CloudHail className="mt-0.5 size-6 shrink-0 text-laterite" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold leading-snug" lang={lang}>
+                {storm.notice}
+              </span>
+              <span className="mt-1 inline-flex items-center gap-1 text-[15px] font-semibold text-laterite underline decoration-1 underline-offset-4">
+                {t("storm_cta")}
+              </span>
+            </span>
+          </button>
+        )}
+
         {noVoice && (
           <p className="mt-5 flex items-start gap-3 rounded-md border border-dashed border-rule bg-card px-4 py-4">
             <Mic className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden="true" />
@@ -439,6 +636,8 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
                       void ask(`${place.district}, ${place.state}`, { send: m.asked ?? "", context: { state: place.state, district: place.district } });
                     }}
                     onPhoto={pickPhoto}
+                    onLossPhoto={pickLossPhoto}
+                    onInterrupt={speaking === m.id ? () => interruptRef.current() : undefined}
                     onOpenCard={onOpenCard}
                     onGo={onGo}
                   />
@@ -459,11 +658,25 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
             <div className="flex items-center gap-4">
               {micButton(false)}
               <div className="min-w-0 flex-1">
-                <p id="ask-status" className="t-h3" aria-live="polite">
-                  {status}
+                <p id="ask-status" className="t-h3 flex items-center gap-2" aria-live="polite">
+                  {speaking != null && (
+                    <span className="speak-bars inline-flex h-[18px] items-center text-haldi" aria-hidden="true">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  )}
+                  <span className="min-w-0">{status}</span>
                 </p>
                 {hint && <p className="text-[15px] leading-snug text-ink-soft">{hint}</p>}
+                {handsFree && !hint && <p className="text-[13px] leading-snug text-ink-soft">{t("hf_on")}</p>}
               </div>
+              {handsFree && (
+                <button type="button" className="btn btn-line shrink-0 px-3" onClick={stopHandsFree} aria-label={t("hf_stop")}>
+                  <Pause className="size-5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t("hf_stop")}</span>
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -535,6 +748,8 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
         </div>
       </div>
 
+      {distress && <DistressOverlay data={distress.data} text={distress.text} dialing={dialing} onBack={closeDistress} />}
+
       {/* camera on phones, file picker elsewhere */}
       <input
         ref={fileRef}
@@ -582,6 +797,9 @@ function AssistantBubble(props: {
   onFix: (f: DeviceFix) => void;
   onPlaceGo: () => void;
   onPhoto: () => void;
+  onLossPhoto: () => void;
+  /** set while this reply is speaking: a tap on it stops the reply and listens */
+  onInterrupt?: () => void;
   onOpenCard: (card: VoiceCard, where: Where) => void;
   onGo: (s: Section) => void;
 }) {
@@ -599,9 +817,13 @@ function AssistantBubble(props: {
   }
   const cardIsGoto = m.card && (m.goto === m.card.type || (m.goto === "weather" && m.card.type === "water") || (m.goto === "help" && m.card.type === "helpline") || (m.goto === "check" && m.card.type === "diagnose"));
   return (
-    <div className={cn("fade-in max-w-full rounded-2xl rounded-bl-sm border bg-card px-4 py-3", m.error ? "border-laterite/60" : "border-rule")}>
+    <div className={cn("fade-in max-w-full rounded-2xl rounded-bl-sm border bg-card px-4 py-3", m.error ? "border-laterite/60" : speaking ? "border-haldi" : "border-rule")}>
       <div className="flex items-start gap-3">
-        <p className="min-w-0 flex-1 pt-1 text-[19px] font-medium leading-snug" lang={lang}>
+        <p
+          className={cn("min-w-0 flex-1 pt-1 text-[19px] font-medium leading-snug", props.onInterrupt && "cursor-pointer")}
+          lang={lang}
+          onClick={props.onInterrupt}
+        >
           <span className="sr-only">{t("brand")}: </span>
           {m.text}
         </p>
@@ -617,7 +839,7 @@ function AssistantBubble(props: {
         </button>
       </div>
 
-      {m.card && <VoiceCardView card={m.card} where={m.where ?? {}} intent={m.intent} onOpen={props.onOpenCard} />}
+      {m.card && <VoiceCardView card={m.card} where={m.where ?? {}} intent={m.intent} onOpen={props.onOpenCard} onLossPhoto={props.onLossPhoto} />}
 
       {last && m.need === "crop" && (
         <fieldset className="mt-3">

@@ -101,6 +101,10 @@ export interface MarketAdvice {
   wait_weeks?: number | null;
   reasons?: MarketReason[] | null;
   best_mandi?: { district: string; price: number } | null;
+  /** a trader's offer the farmer mentioned, checked against today's rate */
+  offer?: { price: number; verdict: "fair" | "low" | "below_msp" | string; gap?: number | null; pct?: number | null; reference?: number | null } | null;
+  /** today's mandis (live data.gov.in feed), best first */
+  markets?: { market: string; district?: string | null; price: number }[] | null;
   data_as_of?: string | null;
   sources?: { name: string; url?: string }[] | null;
 }
@@ -271,7 +275,60 @@ export type VoiceCard =
   | { type: "market"; data: MarketAdvice }
   | { type: "weather" | "water"; data: WeatherAdvice }
   | { type: "diagnose"; data: ResultData }
-  | { type: "helpline"; data: Helpline };
+  | { type: "helpline"; data: Helpline }
+  | { type: "distress"; data: DistressCard }
+  | { type: "loss"; data: LossCard };
+
+/* ── Safety net and crop-loss help (voice cards) ── */
+export interface DistressCard {
+  numbers: { key: string; name: string; number: string; tel: string }[];
+  primary_tel: string;
+}
+export type StormKind = "hail" | "heavy_rain" | "strong_wind" | "thunderstorm";
+export interface StormEvent {
+  date: string;
+  kind: StormKind | string;
+  value?: number | null;
+  unit?: string | null;
+}
+export interface LossCard {
+  events: StormEvent[];
+  hours_left: number | null;
+  deadline: string | null;
+  helpline: string;
+  steps: string[];
+  claim: { id: string; status: string; created: string } | null;
+  place?: string | null;
+}
+export interface StormCheck {
+  events: StormEvent[];
+  notice: string | null;
+  audio: string | null;
+}
+
+/** GET /api/voice/welcome: the spoken greeting; null when the server has no such route. */
+export async function fetchWelcome(lang: string): Promise<{ text: string; audio: string | null } | null> {
+  try {
+    const res = await fetch(`/api/voice/welcome?${new URLSearchParams({ lang })}`);
+    if (!res.ok) return null;
+    const r = (await res.json()) as { text?: string; audio?: string | null };
+    return r && typeof r.text === "string" ? { text: r.text, audio: r.audio || null } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** GET /api/storm-check: hail / heavy rain / strong wind in the last days at this place, and a spoken notice. */
+export async function fetchStormCheck(state: string, district: string, lang: string): Promise<StormCheck | null> {
+  try {
+    const res = await fetch(`/api/storm-check?${new URLSearchParams({ state, district, lang })}`);
+    if (!res.ok) return null;
+    const r = (await res.json()) as Partial<StormCheck>;
+    return { events: Array.isArray(r.events) ? r.events : [], notice: r.notice || null, audio: r.audio || null };
+  } catch {
+    return null;
+  }
+}
 export interface VoiceReply {
   intent: VoiceIntent;
   slots?: Record<string, string | null> | null;

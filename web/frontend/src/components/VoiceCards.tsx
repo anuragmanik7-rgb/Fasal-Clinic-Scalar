@@ -1,8 +1,8 @@
 // Compact cards under a spoken reply (docs/VOICE_API.md `card`): the verdict, the risk or the diagnosis at a glance,
 // built from the same pieces as the full sections, each with a link that opens its section with the same pick.
-import { CircleCheck, Phone, ShieldAlert, ShieldCheck, Store } from "lucide-react";
+import { Camera, CircleCheck, CloudHail, Hourglass, Phone, ShieldAlert, ShieldCheck, Store } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Helpline, MarketAdvice, ResultData, VoiceCard, WeatherAdvice } from "@/lib/api";
+import type { Helpline, LossCard, MarketAdvice, ResultData, VoiceCard, WeatherAdvice } from "@/lib/api";
 import { adviceSteps, cap, isUncertain, numberFmt, riskCount, verdictText } from "@/lib/text";
 import { intlLocale, useUi } from "@/lib/ui";
 import { dateSpan, sortedAlerts, threatName, wxText } from "@/lib/weather";
@@ -17,7 +17,7 @@ export interface CardActions {
 }
 
 /** `intent` "water" shows the irrigation side of a weather payload (the server sends water as a weather card). */
-export function VoiceCardView({ card, where, intent, onOpen }: { card: VoiceCard; where: { crop?: string | null; state?: string | null; district?: string | null }; intent?: string } & CardActions) {
+export function VoiceCardView({ card, where, intent, onOpen, onLossPhoto }: { card: VoiceCard; where: { crop?: string | null; state?: string | null; district?: string | null }; intent?: string; onLossPhoto?: () => void } & CardActions) {
   const open = () => onOpen(card, where);
   switch (card.type) {
     case "market":
@@ -29,6 +29,10 @@ export function VoiceCardView({ card, where, intent, onOpen }: { card: VoiceCard
       return <DiagnoseCard r={card.data} onOpen={open} />;
     case "helpline":
       return <HelplineCard h={card.data} onOpen={open} />;
+    case "loss":
+      return <LossHelpCard l={card.data} onOpen={open} onPhoto={onLossPhoto} />;
+    case "distress":
+      return null; // shown full screen by the Ask screen
     default:
       return null;
   }
@@ -51,8 +55,30 @@ function MarketCard({ m, onOpen }: { m: MarketAdvice; onOpen: () => void }) {
   const { t, lang } = useUi();
   const price = m.current?.price;
   const noData = m.advice === "no_data" || !m.current;
+  const live = m.current?.source === "live";
+  const offer = m.offer;
+  const markets = (m.markets ?? []).slice(0, 4);
   return (
     <Shell label={`${t("market_title")} · ${cap(m.crop)}${m.district ? ` · ${m.district}` : ""}`} link={t("slip_market_link")} onOpen={onOpen}>
+      {live && (
+        <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-dhaan/15 px-2.5 py-0.5 text-[13px] font-semibold uppercase tracking-wide text-dhaan">
+          <span className="rec-dot inline-block size-2 rounded-full bg-dhaan" aria-hidden="true" />
+          {t("mk_live")}
+        </span>
+      )}
+      {offer && offer.price > 0 && (
+        <div className={cn("mt-2 rounded-md border-l-4 bg-card px-3 py-2", offer.verdict === "fair" ? "border-l-dhaan" : "border-l-laterite")}>
+          <p className="font-semibold">{t("of_title", { price: numberFmt(lang, offer.price) })}</p>
+          <p className={cn("t-h3", offer.verdict === "fair" ? "text-dhaan" : "text-laterite")}>
+            {offer.verdict === "fair"
+              ? t("of_fair")
+              : offer.verdict === "below_msp"
+                ? t("of_below_msp")
+                : t("of_low", { gap: numberFmt(lang, Math.abs(offer.gap ?? 0)), pct: numberFmt(lang, Math.abs(offer.pct ?? 0)) })}
+          </p>
+          {offer.reference != null && <p className="t-num text-[15px] text-ink-soft">{t("of_ref", { price: numberFmt(lang, offer.reference) })}</p>}
+        </div>
+      )}
       <p className="t-h2 mt-0.5">{noData ? t("advice_no_data") : verdictText(t, m, lang)}</p>
       {price != null && (
         <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -71,6 +97,22 @@ function MarketCard({ m, onOpen }: { m: MarketAdvice; onOpen: () => void }) {
           <Store className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden="true" />
           <span className="min-w-0">{t("best_mandi", { district: m.best_mandi.district, price: numberFmt(lang, m.best_mandi.price) })}</span>
         </p>
+      )}
+      {markets.length > 0 && (
+        <div className="mt-3 border-t border-rule pt-2">
+          <p className="t-label">{t("mk_today")}</p>
+          <ul className="ruled mt-1">
+            {markets.map((x) => (
+              <li key={`${x.market}-${x.district ?? ""}`} className="flex items-baseline justify-between gap-3 py-1.5">
+                <span className="min-w-0 truncate">
+                  {x.market}
+                  {x.district && x.district !== x.market ? <span className="text-ink-soft"> · {x.district}</span> : null}
+                </span>
+                <span className="t-num shrink-0 font-semibold">₹{numberFmt(lang, x.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Shell>
   );
@@ -201,6 +243,70 @@ function HelplineCard({ h, onOpen }: { h: Helpline; onOpen: () => void }) {
               <span className="t-num">{h.kvk.phone}</span>
             </a>
           )}
+        </div>
+      )}
+    </Shell>
+  );
+}
+
+function LossHelpCard({ l, onOpen, onPhoto }: { l: LossCard; onOpen: () => void; onPhoto?: () => void }) {
+  const { t, lang } = useUi();
+  const loc = intlLocale(lang);
+  const events = (l.events ?? []).slice(0, 3);
+  const day = (iso: string) => {
+    const d = new Date(iso.length <= 10 ? `${iso}T12:00:00` : iso);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(loc, { day: "numeric", month: "long" });
+  };
+  const hours = l.hours_left;
+  const helpline = l.helpline || "14447";
+  const steps = (l.steps ?? []).slice(0, 5);
+  return (
+    <Shell label={`${t("ls_title")}${l.place ? ` · ${l.place}` : ""}`} link={t("slip_loss_link")} onOpen={onOpen}>
+      {events.length > 0 && (
+        <div className="mt-1">
+          <p className="t-label">{t("ls_storm")}</p>
+          <ul className="mt-1 space-y-1.5">
+            {events.map((e, i) => (
+              <li key={`${e.date}-${e.kind}-${i}`} className="flex items-start gap-2.5 border-l-4 border-l-laterite pl-3">
+                <CloudHail className="mt-0.5 size-5 shrink-0 text-laterite" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="font-semibold">{t(`ls_kind_${e.kind}`)}</span>
+                  <span className="t-num text-ink-soft"> · {day(e.date)}</span>
+                  {e.value != null && e.unit ? <span className="t-num text-ink-soft"> · {numberFmt(lang, e.value)} {e.unit}</span> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {hours != null && (
+        <p className={cn("mt-3 flex items-center gap-2.5 font-semibold", hours > 0 ? "text-laterite" : "text-ink-soft")}>
+          <Hourglass className="size-5 shrink-0" aria-hidden="true" />
+          <span>{hours > 0 ? t("ls_hours_left", { h: numberFmt(lang, Math.max(1, Math.round(hours))) }) : t("ls_late")}</span>
+        </p>
+      )}
+      {l.claim?.id && <p className="t-num mt-1 text-[15px] text-ink-soft">{t("ls_claim", { id: l.claim.id })}</p>}
+      {onPhoto && (
+        <button type="button" className="btn btn-primary mt-3 min-h-14 w-full text-[18px]" onClick={onPhoto}>
+          <Camera className="size-6" aria-hidden="true" />
+          <span>{t("ls_upload")}</span>
+        </button>
+      )}
+      <a href={`tel:${helpline.replace(/[^\d+]/g, "")}`} className="btn btn-line mt-2 w-full">
+        <Phone className="size-5" aria-hidden="true" />
+        <span>{t("ls_call")}</span>
+      </a>
+      {steps.length > 0 && (
+        <div className="mt-3 border-t border-rule pt-2">
+          <p className="t-label">{t("ls_steps")}</p>
+          <ol className="ruled mt-1">
+            {steps.map((s, i) => (
+              <li key={i} className="flex gap-3 py-1.5">
+                <span className="t-num w-5 shrink-0">{i + 1}</span>
+                <span className="min-w-0">{s}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       )}
     </Shell>

@@ -47,6 +47,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "The government MSP is {msp} rupees.",
         "advice": "Advice: {advice}.",
         "best_mandi": "{district} mandi is paying {price} rupees.",
+        "offer_fair": "{offer} rupees is a fair price. Today's rate in {place} is {ref} rupees.",
+        "offer_low": "{offer} rupees is low. Today's rate in {place} is {ref} rupees, {gap} rupees more. Ask for at least {ref} rupees.",
+        "offer_below_msp": "{offer} rupees is below the government MSP of {msp} rupees. Sell at a government procurement centre instead.",
+        "offer_better": "{market} mandi in {district} is paying {price} rupees today, {gain} rupees more per quintal.",
+        "loss_photos": "Take photos of the damaged crop now; I will make a record with the time and location for your claim.",
         "no_prices": "No recent mandi prices for {crop} in {place}.",
         "alert": "Warning: risk of {threat} from {date}.",
         "rain_week": "About {mm} mm of rain is expected in the next 7 days.",
@@ -80,6 +85,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी MSP {msp} रुपये है।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी में {price} रुपये भाव मिल रहा है।",
+        "offer_fair": "{offer} रुपये सही भाव है। आज {place} में भाव {ref} रुपये है।",
+        "offer_low": "{offer} रुपये कम है। आज {place} में भाव {ref} रुपये है, यानी {gap} रुपये ज़्यादा। कम से कम {ref} रुपये माँगिए।",
+        "offer_below_msp": "{offer} रुपये सरकारी समर्थन मूल्य {msp} रुपये से कम है। सरकारी खरीदी केंद्र पर बेचिए।",
+        "offer_better": "आज {district} की {market} मंडी में {price} रुपये मिल रहा है, प्रति क्विंटल {gain} रुपये ज़्यादा।",
+        "loss_photos": "अभी खराब फसल की फोटो लीजिए, मैं क्लेम के लिए समय और जगह के साथ रिकॉर्ड बना दूँगा।",
         "no_prices": "{place} में {crop} का ताज़ा मंडी भाव नहीं मिला।",
         "alert": "चेतावनी: {date} से {threat} का खतरा है।",
         "rain_week": "अगले 7 दिन में करीब {mm} मिमी बारिश का अनुमान है।",
@@ -113,6 +123,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी हमीभाव (MSP) {msp} रुपये आहे.",
         "advice": "सल्ला: {advice}.",
         "best_mandi": "{district} बाजारात {price} रुपये भाव मिळत आहे.",
+        "offer_fair": "{offer} रुपये योग्य भाव आहे. आज {place} मध्ये भाव {ref} रुपये आहे.",
+        "offer_low": "{offer} रुपये कमी आहे. आज {place} मध्ये भाव {ref} रुपये आहे, म्हणजे {gap} रुपये जास्त. किमान {ref} रुपये मागा.",
+        "offer_below_msp": "{offer} रुपये सरकारी हमीभाव {msp} रुपयांपेक्षा कमी आहे. सरकारी खरेदी केंद्रावर विका.",
+        "offer_better": "आज {district} मधील {market} बाजारात {price} रुपये मिळत आहे, प्रति क्विंटल {gain} रुपये जास्त.",
+        "loss_photos": "आत्ता खराब पिकाचे फोटो काढा, मी दाव्यासाठी वेळ आणि ठिकाणासह नोंद तयार करेन.",
         "no_prices": "{crop}: {place} मध्ये अलीकडचा बाजारभाव मिळाला नाही.",
         "alert": "इशारा: {date} पासून {threat} चा धोका आहे.",
         "rain_week": "पुढील 7 दिवसांत सुमारे {mm} मिमी पावसाचा अंदाज आहे.",
@@ -146,6 +161,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "msp": "सरकारी MSP {msp} रुपिया हे।",
         "advice": "सलाह: {advice}।",
         "best_mandi": "{district} मंडी म {price} रुपिया भाव मिलत हे।",
+        "offer_fair": "{offer} रुपिया ठीक भाव हे। आज {place} म भाव {ref} रुपिया हे।",
+        "offer_low": "{offer} रुपिया कम हे। आज {place} म भाव {ref} रुपिया हे, माने {gap} रुपिया जादा। कम से कम {ref} रुपिया मांगव।",
+        "offer_below_msp": "{offer} रुपिया सरकारी समर्थन मूल्य {msp} रुपिया ले कम हे। सरकारी खरीदी केंद्र म बेचव।",
+        "offer_better": "आज {district} के {market} मंडी म {price} रुपिया मिलत हे, प्रति क्विंटल {gain} रुपिया जादा।",
+        "loss_photos": "अभी खराब फसल के फोटो खींचव, मैं क्लेम बर समय अउ जगह के संग रिकॉर्ड बना देहूँ।",
         "no_prices": "{place} म {crop} के ताजा मंडी भाव नइ मिलिस।",
         "alert": "चेतावनी: {date} ले {threat} के खतरा हे।",
         "rain_week": "अवइया 7 दिन म करीब {mm} मिमी पानी गिरे के अनुमान हे।",
@@ -390,7 +410,41 @@ def market_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
     facts = {"crop": crop, "place": place, "price_rupees_per_quintal": price,
              "msp_rupees": msp, "advice": advice_text, "reasons": [r for r in reasons if r],
              "better_mandi": {"district": best.get("district"), "price_rupees": best_price} if best_price else None}
+    offer = d.get("offer") if isinstance(d.get("offer"), dict) else None
+    if offer and _int(offer.get("price")) and offer.get("verdict"):
+        # "Is the trader's price fair?": the verdict first, then the better mandi if there is one
+        o_price, ref = _int(offer.get("price")), _int(offer.get("reference")) or price
+        verdict = str(offer["verdict"])
+        o_place = place_name(offer.get("reference_place"), lang) or place
+        if verdict == "below_msp":
+            head = phrase("offer_below_msp", lang, offer=o_price, msp=_int(offer.get("msp")) or msp)
+        elif verdict == "fair":
+            head = phrase("offer_fair", lang, offer=o_price, place=o_place, ref=ref)
+        else:
+            head = phrase("offer_low", lang, offer=o_price, place=o_place, ref=ref,
+                          gap=_int(offer.get("gap")) or max(0, (ref or 0) - (o_price or 0)))
+        better = offer.get("better") if isinstance(offer.get("better"), dict) else None
+        tail = phrase("offer_better", lang, market=better.get("market") or "",
+                      district=place_name(better.get("district"), lang) or better.get("district") or "",
+                      price=_int(better.get("price")), gain=_int(better.get("gain"))) \
+            if better and _int(better.get("price")) and _int(better.get("gain")) else None
+        facts["trader_offer"] = {k: offer.get(k) for k in ("price", "verdict", "gap", "pct", "reference",
+                                                          "reference_place", "msp", "better")}
+        return join_words([head, tail]), facts
     return join_words(parts), facts
+
+
+def loss_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
+    """Crop loss: name the storm the weather data saw (if any), then ask for photos and the 72-hour report."""
+    d = data if isinstance(data, dict) else {}
+    notice = clean_spoken(d.get("notice")) if d.get("past") else ""
+    if notice and _fits_script(notice, lang):
+        parts = [notice, phrase("loss_photos", lang)]
+    else:
+        parts = [phrase("loss", lang), phrase("loss_photos", lang)]
+    facts = {"helpline": "14447", "report_within_hours": 72, "hours_left": d.get("hours_left"),
+             "storm_events": [{k: e.get(k) for k in ("date", "kind", "value", "unit")} for e in d.get("past") or []]}
+    return join_words(parts, limit=MAX_WORDS + 20), facts
 
 
 def _rain_parts(d: dict, lang: str) -> tuple[list[str], dict]:
@@ -468,6 +522,12 @@ def diagnose_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict
     if not isinstance(data, dict):
         return phrase("diag_failed", lang), {"diagnosis": "not finished"}
     diag = data.get("diagnosis") if isinstance(data.get("diagnosis"), dict) else {}
+    if diag.get("invalid_image"):
+        # Not a leaf (a selfie, a document...): say so plainly and ask for a leaf photo.
+        from utils.image_validator import not_leaf_message
+        said = clean_spoken(data.get("treatment"))
+        msg = said if said and _fits_script(said, lang) else not_leaf_message("other", lang)
+        return msg, {"photo_ok": False, "asking_for": "leaf photo"}
     crop = crop_name(slots.get("crop") or data.get("crop"), lang)
     uncertain = bool(diag.get("uncertain") or diag.get("invalid_image") or not diag.get("name"))
     action = _first_action(data, lang)
@@ -513,7 +573,7 @@ def draft_reply(intent: str, slots: dict, lang: str, *, need: str | None = None,
     if intent in builders:
         return builders[intent](slots, data, lang)
     if intent == "loss":
-        return phrase("loss", lang), {"helpline": "14447", "report_within_hours": 72}
+        return loss_draft(slots, data, lang)
     if intent == "chat":
         return phrase("chat_nokey", lang), {"ai": "not available"}
     return phrase("unclear", lang), {"understood": False}
