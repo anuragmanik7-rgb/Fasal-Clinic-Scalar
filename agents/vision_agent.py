@@ -198,8 +198,21 @@ _ENGINE = None
 _ENGINE_TYPE = ""
 
 
+import threading as _threading
+
+_ENGINE_LOCK = _threading.Lock()
+
+
 def _resolve_and_load_engine():
-    """Load the best available model engine."""
+    """Load the best available model engine, once: the startup warm-up and the first photo can ask
+    at the same moment, and two half-finished transformers imports fail ('cannot import name')."""
+    if _ENGINE is not None:
+        return _ENGINE
+    with _ENGINE_LOCK:
+        return _load_engine_locked()
+
+
+def _load_engine_locked():
     global _ENGINE, _ENGINE_TYPE
 
     if _ENGINE is not None:
@@ -274,6 +287,11 @@ for _keyword, _text in {
 _KVK_FALLBACK = {
     "en": "Consult your nearest Krishi Vigyan Kendra (KVK) for expert advice. Helpline: 1800-180-1551",
     "hne": "जानकार के सलाह बर अपन तीर के कृषि विज्ञान केंद्र (KVK) जावव। हेल्पलाइन: 1800-180-1551",
+    "hi": "विशेषज्ञ सलाह के लिए अपने नज़दीकी कृषि विज्ञान केंद्र (KVK) से संपर्क करें। हेल्पलाइन: 1800-180-1551",
+    "mr": "तज्ज्ञ सल्ल्यासाठी जवळच्या कृषी विज्ञान केंद्राशी (KVK) संपर्क साधा. हेल्पलाइन: 1800-180-1551",
+    "kn": "ತಜ್ಞರ ಸಲಹೆಗಾಗಿ ಹತ್ತಿರದ ಕೃಷಿ ವಿಜ್ಞಾನ ಕೇಂದ್ರವನ್ನು (KVK) ಸಂಪರ್ಕಿಸಿ. ಸಹಾಯವಾಣಿ: 1800-180-1551",
+    "te": "నిపుణుల సలహా కోసం దగ్గరలోని కృషి విజ్ఞాన కేంద్రాన్ని (KVK) సంప్రదించండి. హెల్ప్‌లైన్: 1800-180-1551",
+    "ta": "நிபுணர் ஆலோசனைக்கு அருகிலுள்ள வேளாண் அறிவியல் மையத்தை (KVK) அணுகவும். உதவி எண்: 1800-180-1551",
 }
 
 
@@ -298,8 +316,38 @@ def _extract_crop_type(label: str) -> str:
     if "___" in label:
         return label.split("___")[0].lower()
     if "_" in label:
-        return label.split("_")[0].lower()
+        return label.split("_")[0].lower().strip(",. ")
     return "unknown"
+
+
+# Crops the model's classes name, by the words a vision model may use for them
+_CROP_GROUPS = [
+    {"pepper", "bell pepper", "capsicum", "chilli", "chili", "shimla mirch"},
+    {"corn", "maize"}, {"rice", "paddy"}, {"tomato"}, {"potato"}, {"wheat"}, {"cotton"},
+    {"grape", "grapevine"}, {"apple"}, {"soybean", "soya", "soy"}, {"cherry"}, {"peach"},
+    {"strawberry"}, {"orange", "citrus"}, {"squash", "pumpkin"}, {"blueberry"}, {"raspberry"},
+    {"sugarcane"}, {"groundnut", "peanut"}, {"mango"}, {"banana"},
+]
+
+
+def _crop_disagrees(predicted: str, seen: str | None) -> bool:
+    """True when the photo-check model clearly sees a different plant than the classifier names
+    (a rose leaf called 'bell pepper bacterial spot'). Unknown or unmatched names never disagree
+    with a crop the model knows only by itself: only two named, different groups do, or a seen
+    plant that is in no crop group at all (ornamental, rose, ivy)."""
+    seen = (seen or "").lower().strip()
+    pred = (predicted or "").lower().replace("_", " ").strip(",. ")
+    if not seen or seen in ("unknown", "plant", "leaf", "crop") or not pred or pred == "unknown":
+        return False
+    def group(name):
+        for g in _CROP_GROUPS:
+            if any(w == name or w in name.split() or (len(w) > 3 and w in name) for w in g):
+                return frozenset(g)
+        return None
+    gp, gs = group(pred), group(seen)
+    if gp is None:
+        return False
+    return gs != gp
 
 
 # ── Main Vision Node ─────────────────────────────────────────────────────────
@@ -328,6 +376,7 @@ def run_vision(state: dict[str, Any]) -> dict[str, Any]:
 
     # ── Image Validation ─────────────────────────────────────────────────
     lang = state.get("lang", "en")
+    ai_crop = None
     try:
         from utils.image_validator import validate_image
         validation = validate_image(image, lang)
@@ -344,6 +393,7 @@ def run_vision(state: dict[str, Any]) -> dict[str, Any]:
                 "treatment": validation.get("message", ""),
                 "status": "vision_invalid_image",
             }
+        ai_crop = validation.get("ai_crop")
     except Exception as e:
         logger.warning(f"Image validation skipped: {e}")
 
@@ -413,6 +463,15 @@ def run_vision(state: dict[str, Any]) -> dict[str, Any]:
     # let the AI look at the photo, and say "uncertain" if it cannot.
     if label.endswith("_aug"):
         force_fallback = True
+    # The photo check saw a different plant than the classifier names: its confident label is a
+    # guess from the wrong crop's classes, so let the AI look at the photo instead
+    if not force_fallback and confidence >= VISION_FALLBACK_THRESHOLD \
+            and (_crop_disagrees(_extract_crop_type(label), ai_crop)
+                 or (ai_crop == "unknown" and not user_mentioned_crop and confidence < 0.95)):
+        logger.warning(f"Photo check sees '{ai_crop}', classifier says '{label}' ({confidence:.0%}) -> AI vision")
+        force_fallback = True
+        pred = {**pred, "tier1_label": label, "tier1_confidence": confidence, "confidence": 0.20}
+        confidence = 0.20  # not trusted unless the AI look confirms it: else "uncertain, send a clearer photo"
 
     vision_fallback_result = None
     if confidence < VISION_FALLBACK_THRESHOLD or force_fallback:

@@ -490,3 +490,11 @@ def test_dose_guard_and_repeat(outputs, domain):
     body = client.post("/api/voice", json={"text": "फिर से बोलो", "lang": "hi", "history": [
         {"role": "farmer", "content": "धान का भाव"}, {"role": "assistant", "content": "रायपुर में धान 2430 रुपये।"}]}).json()
     assert body["intent"] == "repeat" and body["reply"] == "रायपुर में धान 2430 रुपये।"
+
+
+def test_photo_check_crop_disagreement():
+    from agents.vision_agent import _crop_disagrees, _extract_crop_type
+    assert _extract_crop_type("pepper,_bell_bacterial_spot") == "pepper"
+    assert _crop_disagrees("pepper", "rose") and _crop_disagrees("tomato", "potato")
+    assert not _crop_disagrees("pepper", "chilli") and not _crop_disagrees("corn", "maize")
+    assert not _crop_disagrees("rice", "paddy") and not _crop_disagrees("tomato", "unknown")

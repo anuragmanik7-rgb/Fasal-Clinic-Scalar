@@ -204,7 +204,10 @@ _PLANT_PROMPT = (
     '"kind" is one word: leaf, plant, field, fruit, person, animal, document, screen, object, '
     "blank or other. A person holding a leaf close to the camera counts as plant=true. "
     "Drawings or pictures of leaves also count as plant=true. If you are unsure, answer plant=true: "
-    "only say false when the photo clearly shows no plant at all."
+    "only say false when the photo clearly shows no plant at all. "
+    '"crop" is the plant species in one or two plain English words (tomato, potato, rice, wheat, maize, '
+    "cotton, bell pepper, chilli, grape, apple, soybean, rose, hibiscus, ivy, ornamental, ...), or "
+    '"unknown" if you cannot tell.'
 )
 
 
@@ -236,7 +239,7 @@ def ai_plant_check(image: Image.Image, timeout: float = 12.0) -> dict[str, Any] 
                 {"type": "text", "text": _PLANT_PROMPT},
                 {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}", "detail": "low"}},
             ]}],
-            "max_tokens": 30, "temperature": 0,
+            "max_tokens": 50, "temperature": 0,
             "response_format": {"type": "json_object"},
         }).encode()
         req = urllib.request.Request(
@@ -247,7 +250,8 @@ def ai_plant_check(image: Image.Image, timeout: float = 12.0) -> dict[str, Any] 
         out = json.loads(data["choices"][0]["message"]["content"] or "{}")
         if not isinstance(out.get("plant"), bool):
             return None
-        return {"plant": out["plant"], "kind": str(out.get("kind") or "other").lower()[:20]}
+        return {"plant": out["plant"], "kind": str(out.get("kind") or "other").lower()[:20],
+                "crop": str(out.get("crop") or "unknown").lower().strip()[:30]}
     except Exception as e:  # never block a diagnosis because the check failed
         logger.warning(f"Plant check skipped: {e}")
         return None
@@ -343,6 +347,7 @@ def validate_image(
     return {
         "is_valid": True,
         "reason": "valid",
+        "ai_crop": (ai or {}).get("crop"),
         "message": VALIDATION_MESSAGES["valid"].get(
             lang, VALIDATION_MESSAGES["valid"]["en"]
         ),
