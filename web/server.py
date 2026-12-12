@@ -296,6 +296,13 @@ def _loss_record(state: dict[str, Any]) -> dict[str, Any] | None:
     out = {k: v for k, v in record.items() if k != "files"}
     out["evidence_pdf_url"] = _file_url(files.get("pdf"))
     out["cropic_json_url"] = _file_url(files.get("json"))
+    loc = _d(record.get("location"))
+    out["intimation"] = importlib.import_module("utils.claim_intimation").build(
+        lang=str(state.get("lang") or "en"), crop=record.get("crop"),
+        cause=_d(record.get("cause")).get("type"),
+        loss_at=_d(record.get("photo")).get("taken_at") or record.get("created_at"),
+        state=record.get("state"), district=record.get("district"),
+        lat=loc.get("lat"), lon=loc.get("lon"), record_id=record.get("record_id"))
     return out
 
 
@@ -790,7 +797,17 @@ def _voice_card(intent: str, slots: dict[str, Any], lang: str,
     if intent == "loss":
         # What the weather data saw in the farmer's district: hail, storm, very heavy rain
         tl = importlib.import_module("utils.voice_replies").template_lang(lang)
-        return importlib.import_module("utils.storm_check").check(state, district, tl)
+        res = importlib.import_module("utils.storm_check").check(state, district, tl)
+        # the message to read out on 14447 or send the insurer, everything known filled in
+        top = (res.get("past") or [None])[0] if isinstance(res, dict) else None
+        lat, lon = _coords_for(district or "")
+        if isinstance(res, dict):
+            ci = importlib.import_module("utils.claim_intimation")
+            res["intimation"] = ci.build(
+                lang=lang, crop=crop, cause=(top or {}).get("kind") or ci.cause_from_words(question) or "weather",
+                loss_at=(top or {}).get("date"), state=state, district=district,
+                lat=lat if district else None, lon=lon if district else None)
+        return res
     if intent == "diagnose":
         lat, lon = _coords_for(district or "")
         # The crop may come from an earlier turn: name it so the pipeline's text routing sees it

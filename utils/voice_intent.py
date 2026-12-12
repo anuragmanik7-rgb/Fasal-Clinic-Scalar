@@ -48,7 +48,7 @@ INTENT_WORDS: dict[str, list[str]] = {
     "loss": [
         "बीमा*", "नुकसान*", "मुआवज*", "क्लेम*", "बर्बाद*", "तबाह*", "विमा*", "भरपाई*", "पीएमएफबीवाई",
         "insurance*", "insure*", "loss", "losses", "damage*", "claim*", "compensation*", "bima*", "nuksan*",
-        "barbad*", "pmfby", "ओलावृष्टि*", "ओले", "ओला", "ओलों", "गारपीट*", "hail*", "olavrishti*", "ole",
+        "barbad*", "pmfby", "ओलावृष्टि*", "ओले", "ओला", "ओलों", "गारपीट*", "गारपिट*", "ಆಲಿಕಲ್ಲು*", "వడగళ్ల*", "வடகள*", "ஆலங்கட்டி*", "hail*", "olavrishti*", "ole",
     ],
     "helpline": [
         "हेल्पलाइन*", "हेल्पलाईन*", "केवीके", "कृषि विज्ञान*", "कृषी विज्ञान*", "नंबर*", "क्रमांक*", "फोन*",
@@ -365,7 +365,7 @@ def rule_parse(text: str, locations: dict[str, list[str]] | None = None) -> dict
         intent = "chat" if counts.get("chat") else None
 
     if intent == "diagnose" and counts.get("loss") and any(
-            w in normalize(text) for w in (normalize(x) for x in ("ओला", "ओले", "ओलावृष्टि", "गारपीट", "hail",
+            w in normalize(text) for w in (normalize(x) for x in ("ओला", "ओले", "ओलावृष्टि", "गारपीट", "गारपिट", "hail",
                                                                   "olavrishti", "बाढ़", "flood", "आंधी", "तूफान"))):
         intent = "loss"  # "ओलावृष्टि से फसल खराब हो गई": weather damage is a loss, not a disease
     state, district = _resolve_places([name for _i, _j, name in place_hits], locations)

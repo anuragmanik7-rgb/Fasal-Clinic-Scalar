@@ -5,6 +5,7 @@ import type { LossRecord } from "@/lib/api";
 import { REPORT_BY_FORMAT, cap, formatDate, numberFmt, seasonLabel } from "@/lib/text";
 import { intlLocale, useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
+import { ClaimMessage } from "./ClaimMessage";
 import { Gauge, RangeGauge, Row } from "./slip-parts";
 
 const WINDOW_MS = 72 * 3600_000;
@@ -41,6 +42,7 @@ export function LossRecordPanel({ rec, lang }: { rec: LossRecord; lang: string }
             </a>
           )}
         </div>
+        {rec.intimation && <ClaimMessage m={rec.intimation} />}
       </div>
 
       <div className="min-w-0 lg:col-span-7">

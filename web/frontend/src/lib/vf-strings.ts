@@ -4,6 +4,12 @@
 type Table = Record<string, string>;
 
 const en: Table = {
+  int_title: "Your claim message, ready",
+  int_hint: "Read this out on the 14447 call, or send it to your bank, insurer or agriculture officer. Fill the blank lines.",
+  int_copy: "Copy",
+  int_copied: "Copied",
+  int_share: "Send on WhatsApp",
+  int_english: "English copy for the insurer",
   vs_more: "More Indian languages coming soon.",
   vs_tap: "Tap to start",
   vs_sub: "Speak in your language. Fasal Clinic listens and answers out loud.",
@@ -47,6 +53,12 @@ const en: Table = {
 };
 
 const hi: Table = {
+  int_title: "आपका दावा संदेश, तैयार",
+  int_hint: "14447 पर कॉल में यह पढ़कर सुनाइए, या बैंक, बीमा कंपनी या कृषि अधिकारी को भेजिए। खाली लाइनें भर दीजिए।",
+  int_copy: "कॉपी करें",
+  int_copied: "कॉपी हो गया",
+  int_share: "WhatsApp पर भेजें",
+  int_english: "बीमा कंपनी के लिए अंग्रेज़ी कॉपी",
   vs_more: "और भारतीय भाषाएँ जल्द आ रही हैं।",
   vs_tap: "शुरू करने के लिए दबाएँ",
   vs_sub: "अपनी भाषा में बोलिए। फसल क्लिनिक सुनेगा और बोलकर जवाब देगा।",
@@ -89,6 +101,12 @@ const hi: Table = {
 };
 
 const hne: Table = {
+  int_title: "तुंहर दावा संदेस, तियार",
+  int_hint: "14447 म फोन करके एला पढ़के सुनावव, या बैंक, बीमा कंपनी या कृषि अधिकारी ल भेजव। खाली लाइन भर देवव।",
+  int_copy: "कॉपी करव",
+  int_copied: "कॉपी होगे",
+  int_share: "WhatsApp म भेजव",
+  int_english: "बीमा कंपनी बर अंग्रेज़ी कॉपी",
   vs_more: "अउ भारतीय भाखा जल्दी आवत हे।",
   vs_tap: "सुरू करे बर दबावव",
   vs_sub: "अपन भाखा म बोलव। फसल क्लिनिक सुनही अउ बोल के जवाब दिही।",
@@ -131,6 +149,12 @@ const hne: Table = {
 };
 
 const mr: Table = {
+  int_title: "तुमचा दावा संदेश, तयार",
+  int_hint: "14447 वर कॉल करून हा वाचून दाखवा, किंवा बँक, विमा कंपनी किंवा कृषी अधिकाऱ्याला पाठवा. रिकाम्या ओळी भरा.",
+  int_copy: "कॉपी करा",
+  int_copied: "कॉपी झाले",
+  int_share: "WhatsApp वर पाठवा",
+  int_english: "विमा कंपनीसाठी इंग्रजी प्रत",
   vs_more: "आणखी भारतीय भाषा लवकरच येत आहेत.",
   vs_tap: "सुरू करण्यासाठी दाबा",
   vs_sub: "तुमच्या भाषेत बोला. फसल क्लिनिक ऐकेल आणि बोलून उत्तर देईल.",
@@ -341,6 +365,12 @@ const gu: Table = {
 };
 
 const kn: Table = {
+  int_title: "ನಿಮ್ಮ ಕ್ಲೈಮ್ ಸಂದೇಶ ಸಿದ್ಧ",
+  int_hint: "14447 ಕರೆಯಲ್ಲಿ ಇದನ್ನು ಓದಿ, ಅಥವಾ ಬ್ಯಾಂಕ್, ವಿಮಾ ಕಂಪನಿ ಅಥವಾ ಕೃಷಿ ಅಧಿಕಾರಿಗೆ ಕಳುಹಿಸಿ. ಖಾಲಿ ಸಾಲುಗಳನ್ನು ತುಂಬಿ.",
+  int_copy: "ನಕಲಿಸಿ",
+  int_copied: "ನಕಲಾಯಿತು",
+  int_share: "WhatsApp ನಲ್ಲಿ ಕಳುಹಿಸಿ",
+  int_english: "ವಿಮಾ ಕಂಪನಿಗೆ ಇಂಗ್ಲಿಷ್ ಪ್ರತಿ",
   vs_more: "ಇನ್ನಷ್ಟು ಭಾರತೀಯ ಭಾಷೆಗಳು ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿವೆ.",
   vs_tap: "ಪ್ರಾರಂಭಿಸಲು ಒತ್ತಿ",
   vs_sub: "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಮಾತನಾಡಿ. ಫಸಲ್ ಕ್ಲಿನಿಕ್ ಕೇಳಿ, ಮಾತಿನಲ್ಲೇ ಉತ್ತರಿಸುತ್ತದೆ.",
@@ -383,6 +413,12 @@ const kn: Table = {
 };
 
 const te: Table = {
+  int_title: "మీ క్లెయిమ్ సందేశం సిద్ధం",
+  int_hint: "14447 కాల్\u200cలో దీన్ని చదవండి, లేదా బ్యాంక్, బీమా కంపెనీ లేదా వ్యవసాయ అధికారికి పంపండి. ఖాళీ లైన్లు నింపండి.",
+  int_copy: "కాపీ చేయండి",
+  int_copied: "కాపీ అయింది",
+  int_share: "WhatsApp లో పంపండి",
+  int_english: "బీమా కంపెనీ కోసం ఇంగ్లీష్ కాపీ",
   vs_more: "మరిన్ని భారతీయ భాషలు త్వరలో వస్తున్నాయి.",
   vs_tap: "ప్రారంభించడానికి నొక్కండి",
   vs_sub: "మీ భాషలో మాట్లాడండి. ఫసల్ క్లినిక్ విని, మాటల్లోనే జవాబిస్తుంది.",
@@ -425,6 +461,12 @@ const te: Table = {
 };
 
 const ta: Table = {
+  int_title: "உங்கள் கோரிக்கை செய்தி தயார்",
+  int_hint: "14447 அழைப்பில் இதைப் படியுங்கள், அல்லது வங்கி, காப்பீட்டு நிறுவனம் அல்லது வேளாண் அலுவலருக்கு அனுப்புங்கள். காலி வரிகளை நிரப்புங்கள்.",
+  int_copy: "நகலெடு",
+  int_copied: "நகலெடுக்கப்பட்டது",
+  int_share: "WhatsApp இல் அனுப்பு",
+  int_english: "காப்பீட்டு நிறுவனத்திற்கு ஆங்கில நகல்",
   vs_more: "மேலும் இந்திய மொழிகள் விரைவில் வருகின்றன.",
   vs_tap: "தொடங்க அழுத்தவும்",
   vs_sub: "உங்கள் மொழியில் பேசுங்கள். ஃபசல் கிளினிக் கேட்டு, பேசியே பதில் சொல்லும்.",

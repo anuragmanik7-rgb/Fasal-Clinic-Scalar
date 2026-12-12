@@ -8,6 +8,7 @@ import { intlLocale, useUi } from "@/lib/ui";
 import { dateSpan, sortedAlerts, threatName, wxText } from "@/lib/weather";
 import { cn } from "@/lib/utils";
 import { RowArrow } from "./marks";
+import { ClaimMessage } from "./ClaimMessage";
 import { Gauge } from "./slip-parts";
 import { LevelMark, RainStrip } from "./Weather";
 
@@ -296,6 +297,7 @@ function LossHelpCard({ l, onOpen, onPhoto }: { l: LossCard; onOpen: () => void;
         <Phone className="size-5" aria-hidden="true" />
         <span>{t("ls_call")}</span>
       </a>
+      {l.intimation && <ClaimMessage m={l.intimation} />}
       {steps.length > 0 && (
         <div className="mt-3 border-t border-rule pt-2">
           <p className="t-label">{t("ls_steps")}</p>

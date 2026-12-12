@@ -498,3 +498,21 @@ def test_photo_check_crop_disagreement():
     assert _crop_disagrees("pepper", "rose") and _crop_disagrees("tomato", "potato")
     assert not _crop_disagrees("pepper", "chilli") and not _crop_disagrees("corn", "maize")
     assert not _crop_disagrees("rice", "paddy") and not _crop_disagrees("tomato", "unknown")
+
+
+def test_claim_intimation_prefills_what_is_known():
+    from datetime import datetime, timedelta, timezone
+    from utils.claim_intimation import BLANK, build
+    now = datetime(2026, 12, 13, 2, 30, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    m = build(lang="hi", crop="rice", cause="hail", loss_at="2026-12-12", state="Chhattisgarh",
+              district="Raipur", lat=21.25, lon=81.63, record_id="FC-1", now=now)
+    assert "धान (खरीफ 2026)" in m["text"] and "ओलावृष्टि, 12/12/2026" in m["text"] and "FC-1" in m["text"]
+    assert "Hailstorm on 12 Dec 2026" in m["text_en"] and m["text_en"].count(BLANK) == 5
+    assert "Crop: Wheat (Rabi 2026-27)" in build(lang="en", crop="wheat", cause="hail", now=now)["text_en"]
+    assert build(lang="kn", now=now)["lang"] == "en"
+
+
+def test_claim_cause_from_farmer_words():
+    from utils.claim_intimation import cause_from_words
+    assert cause_from_words("ओले से धान खराब") == "hail" and cause_from_words("बाढ़ आ गई") == "heavy_rain"
+    assert cause_from_words("कीड़े लग गए") == "pest" and cause_from_words("price?") is None

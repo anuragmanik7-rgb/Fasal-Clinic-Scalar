@@ -109,7 +109,16 @@ export interface MarketAdvice {
   data_as_of?: string | null;
   sources?: { name: string; url?: string }[] | null;
 }
+export interface ClaimIntimation {
+  text: string;
+  text_en: string;
+  lang: string;
+  helpline: string;
+  blanks: string[];
+}
+
 export interface LossRecord {
+  intimation?: ClaimIntimation | null;
   record_id: string;
   created_at: string;
   location?: { lat: number; lon: number; source: "photo" | "device" | "district" | string; accuracy_m?: number | null } | null;
@@ -293,6 +302,7 @@ export interface StormEvent {
   unit?: string | null;
 }
 export interface LossCard {
+  intimation?: ClaimIntimation | null;
   events: StormEvent[];
   hours_left: number | null;
   deadline: string | null;

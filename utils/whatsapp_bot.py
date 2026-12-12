@@ -240,7 +240,20 @@ def loss_photo_update(user: dict[str, Any], lang: str, *, now: Any = None, save:
     place = ((user.get("context") or {}).get("district") or "")
     left = LEFT_WORDS[tl].format(h=hours_left) if hours_left is not None else ""
     if claim["photos"] >= LOSS_PHOTOS_WANTED:
-        return LOSS_DONE_MSG[tl].format(n=claim["photos"], id=claim["id"], left=left)
+        done = LOSS_DONE_MSG[tl].format(n=claim["photos"], id=claim["id"], left=left)
+        # the claim message itself, filled in: the farmer forwards it to the insurer or reads it on 14447
+        if claim["photos"] == LOSS_PHOTOS_WANTED:
+            try:
+                from utils.claim_intimation import build
+                ctx = user.get("context") or {}
+                m = build(lang=lang, crop=ctx.get("crop"), cause=user.get("claim_cause") or "weather",
+                          loss_at=user.get("claim_loss_day"), state=ctx.get("state"), district=ctx.get("district"),
+                          record_id=claim["id"], now=now)
+                if m:
+                    done += "\n\n" + m["text"] + ("\n\n" + m["text_en"] if m["lang"] != "en" else "")
+            except Exception:  # noqa: BLE001 - the update itself still goes out
+                pass
+        return done
     return LOSS_PHOTO_MSG[tl].format(n=claim["photos"], id=claim["id"], time=f"{now:%d %b %H:%M}",
                                      place=f", {place}" if place else "", more=LOSS_PHOTOS_WANTED - claim["photos"],
                                      left=left)
@@ -336,6 +349,8 @@ def handle_message(
                 body = f"⚠️ {found['notice']}\n\n{body}"
                 user["context"] = {**ctx, "last_intent": "loss"}
                 user["claim_hours_left"] = found.get("hours_left")
+                top = (found.get("past") or [{}])[0]
+                user["claim_cause"], user["claim_loss_day"] = top.get("kind"), top.get("date")
         return reply(body, kind="welcome")
 
     # 5. A question: the same voice pipeline as the app
@@ -360,6 +375,11 @@ def handle_message(
     elif out.get("intent") == "loss":
         data = card.get("data") if isinstance(card.get("data"), dict) else {}
         user["claim_hours_left"] = data.get("hours_left")
+        top = (data.get("past") or [{}])[0]
+        user["claim_cause"], user["claim_loss_day"] = top.get("kind"), top.get("date")
+        if not user["claim_cause"]:
+            from utils.claim_intimation import cause_from_words
+            user["claim_cause"] = cause_from_words(text)
         steps = [f"• {x}" for x in (data.get("steps") or [])]
         if steps:
             body += "\n\n" + "\n".join(steps)
