@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import logging
 import math
+import os
+import re
 import struct
 import wave
 from datetime import datetime
@@ -346,6 +348,55 @@ def _format_response(state: dict[str, Any], lang: str = "en") -> str:
     return "\n".join(lines)
 
 
+SPOKEN_MAX_WORDS = 75
+_SENTENCE_END = re.compile(r"(?<=[.!?\u0964\u0965])\s+|\n+")
+_DIGITS = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _first_words(text: str, limit: int = SPOKEN_MAX_WORDS) -> str:
+    """Whole opening sentences up to `limit` words; a first sentence longer than that is cut."""
+    out: list[str] = []
+    for sentence in (s.strip() for s in _SENTENCE_END.split(text) if s and s.strip()):
+        words = sentence.split()
+        if out and len(out) + len(words) > limit:
+            break
+        out += words
+        if len(out) >= limit:
+            return " ".join(out[:limit])
+    return " ".join(out)
+
+
+def spoken_summary(text: str, lang: str) -> str:
+    """What the result slip reads out: the crop problem and what to do, in at most 75 words.
+
+    The full answer stays on screen and in the PDF. An AI summary is used only when it keeps to the
+    word limit, adds no number the answer does not have, and names no banned chemical; otherwise the
+    answer's opening sentences are read.
+    """
+    clean = " ".join(str(text or "").split())
+    if len(clean.split()) <= SPOKEN_MAX_WORDS:
+        return clean
+    if os.getenv("OPENAI_API_KEY") and os.getenv("FASAL_SPOKEN_SUMMARY", "1").lower() not in ("0", "false", "off"):
+        try:
+            from utils import genai_handler, voice_replies as vr
+            name, hint = vr._lang_prompt(lang)
+            prompt = f"""Summarise this crop diagnosis for a farmer who will HEAR it, not read it.
+Language: {name}. {hint}
+Say: what is wrong with the crop, then what to do about it (the most important 2-3 steps).
+At most {SPOKEN_MAX_WORDS} words; short, simple sentences; no lists, markdown, emojis or headings.
+Use ONLY facts from the text. Never add or change a number, dose, date, phone number or chemical name.
+Text: {clean}
+Summary:"""
+            raw = re.sub(r"^\s*summary\s*:\s*", "", str(genai_handler.generate_text(prompt) or ""), flags=re.I)
+            summary = vr.clean_spoken(raw)
+            new_numbers = set(_DIGITS.findall(summary)) - set(_DIGITS.findall(clean))
+            if summary and len(summary.split()) <= SPOKEN_MAX_WORDS + 10 and not new_numbers and not vr.has_banned(summary):
+                return summary
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"Spoken summary failed: {type(e).__name__}")
+    return _first_words(clean)
+
+
 def _generate_voice(text: str, lang: str, output_dir: Path) -> Path:
     """Generate voice output using gTTS. Truncated for speed."""
     tts_lang = LANGUAGE_MAP.get(lang, "en")
@@ -362,9 +413,8 @@ def _generate_voice(text: str, lang: str, output_dir: Path) -> Path:
         clean_text = clean_text.replace("📋", "").replace("📢", "").replace("💊", "")
         clean_text = clean_text.replace("❌", "").replace("=", "")
 
-        # Truncate to ~500 chars for speed (full report in text + PDF)
-        if len(clean_text) > 500:
-            clean_text = clean_text[:500] + "..."
+        # Read out a short summary: the problem and what to do (full report on screen and in the PDF)
+        clean_text = spoken_summary(clean_text, lang)
 
         tts = gTTS(text=clean_text, lang=tts_lang, slow=False)
         tts.save(str(audio_path))

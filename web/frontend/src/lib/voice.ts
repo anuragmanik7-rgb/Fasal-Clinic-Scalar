@@ -407,3 +407,23 @@ export function stopSpeaking(): void {
   const a = player;
   if (a && !a.paused) a.pause();
 }
+
+/** Stops the reply voice and every other playing clip (the result slip's Listen player too). */
+export function stopAllSound(): void {
+  stopSpeaking();
+  try {
+    document.querySelectorAll("audio").forEach((el) => {
+      if (!el.paused) el.pause();
+    });
+  } catch {
+    /* no document */
+  }
+}
+
+// Switching to another tab of the app, or away from the window, ends whatever is being spoken
+if (typeof window !== "undefined") {
+  window.addEventListener("hashchange", stopAllSound);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopAllSound();
+  });
+}
