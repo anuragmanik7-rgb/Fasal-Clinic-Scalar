@@ -1,5 +1,5 @@
 // Section tabs: a strip under the masthead from 768px up, a bottom bar on phones. Plain hash links.
-import { ClipboardCheck, FileText, CloudSunRain, Leaf, LifeBuoy, Mic, Scale, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, FileText, CloudSunRain, Leaf, LifeBuoy, MessageCircle, Mic, Scale, Smartphone, Sparkles, Wallet, type LucideIcon } from "lucide-react";
 import { hrefFor, type Section } from "@/lib/route";
 import { useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -14,13 +14,15 @@ const ITEMS: { s: Section; key: string; Icon: LucideIcon }[] = [
   { s: "why", key: "nav_why", Icon: Sparkles },
   { s: "samples", key: "nav_samples", Icon: FileText },
   { s: "phone", key: "nav_phone", Icon: Smartphone },
+  { s: "whatsapp", key: "nav_whatsapp", Icon: MessageCircle },
+  { s: "plans", key: "nav_plans", Icon: Wallet },
 ];
 
 /** Inside the phone-frame demo (an iframe) the "Phone app" tab would nest the demo in itself, so hide it there. */
 const inFrame = typeof window !== "undefined" && window.self !== window.top;
-const STRIP_ITEMS = ITEMS.filter((i) => !(inFrame && i.s === "phone"));
+const STRIP_ITEMS = ITEMS.filter((i) => !(inFrame && (i.s === "phone" || i.s === "whatsapp" || i.s === "plans")));
 /** The phone bottom bar never shows "Phone app": on a phone the app is already the phone app. */
-const BAR_ITEMS = ITEMS.filter((i) => i.s !== "phone");
+const BAR_ITEMS = ITEMS.filter((i) => i.s !== "phone" && i.s !== "plans" && i.s !== "whatsapp");
 
 export interface NavState {
   section: Section;

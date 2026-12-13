@@ -1522,6 +1522,48 @@ a{{display:block;background:#1d6b3a;color:#fff;text-decoration:none;font-size:28
                     f"ai={out['ai']} audio={out['audio'] is not None}")
         return jsonable(out)
 
+    # ── 6b2. WhatsApp access gate ("paid members only") ───────────────────
+    def gate_text() -> str:
+        return importlib.import_module("utils.wa_access").BLOCKED_TEXT
+
+    @app.get("/api/wa-access")
+    def wa_access_state():
+        gate = importlib.import_module("utils.wa_access").access(outputs_dir() / "wa_access.json")
+        return JSONResponse(gate.public_state(), headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/wa-access/admin")
+    async def wa_access_admin(request: Request):
+        mod = importlib.import_module("utils.wa_access")
+        gate = mod.access(outputs_dir() / "wa_access.json")
+        pin = mod.admin_pin()
+        if not pin:
+            return JSONResponse({"error": "admin_not_configured"}, status_code=503)
+        try:
+            body = await request.json()
+        except Exception:  # noqa: BLE001
+            body = None
+        if not isinstance(body, dict):
+            return JSONResponse({"error": "bad_request"}, status_code=400)
+        verdict = gate.check_pin(str(body.get("pin") or "")[:64], pin)
+        if verdict == "locked":
+            return JSONResponse({"error": "too_many_attempts"}, status_code=429)
+        if verdict != "ok":
+            await asyncio.sleep(0.6)
+            return JSONResponse({"error": "wrong_pin"}, status_code=403)
+        action = str(body.get("action") or "status")
+        if action == "toggle":
+            gate.set_enabled(bool(body.get("enabled")))
+            logger.info(f"WhatsApp gate: members-only {'ON' if gate.enabled else 'OFF'}")
+        elif action == "add":
+            if not gate.add(str(body.get("number") or "")[:32]):
+                return JSONResponse({"error": "bad_number", **gate.admin_state()}, status_code=400)
+            logger.info("WhatsApp gate: a number was registered")
+        elif action == "remove":
+            gate.remove(str(body.get("id") or "")[:32])
+        elif action != "status":
+            return JSONResponse({"error": "bad_action"}, status_code=400)
+        return JSONResponse(gate.admin_state(), headers={"Cache-Control": "no-store"})
+
     # ── 6c. WhatsApp channel (Twilio webhook) ─────────────────────────────
     @app.post("/api/whatsapp")
     async def whatsapp(request: Request):
@@ -1535,6 +1577,13 @@ a{{display:block;background:#1d6b3a;color:#fff;text-decoration:none;font-size:28
                                   creds[1]):
             logger.warning("WhatsApp webhook: rejected a request with a bad Twilio signature")
             return JSONResponse({"error": "forbidden"}, status_code=403)
+        gate = importlib.import_module("utils.wa_access").access(outputs_dir() / "wa_access.json")
+        sender = (form.get("From") or "").strip()
+        if sender and not gate.allows(sender):
+            if gate.should_notify(sender):
+                await asyncio.to_thread(wa.send_message, sender, gate_text())
+            logger.info("WhatsApp: blocked a number that is not on the members list")
+            return Response(content=wa.EMPTY_TWIML, media_type="application/xml")
         i18n = importlib.import_module("utils.i18n")
         timeout = min(VOICE_DIAGNOSE_TIMEOUT_S, pipeline_timeout)
 

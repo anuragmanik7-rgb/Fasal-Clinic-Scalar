@@ -12,6 +12,8 @@ import { SpeakBar } from "@/components/SpeakBar";
 import { VoiceStart } from "@/components/VoiceStart";
 import { Intro, TOUR, TourCard } from "@/components/Intro";
 import { PhoneSection } from "@/components/Phone";
+import { PlansSection } from "@/components/Plans";
+import { WhatsAppSection } from "@/components/WhatsApp";
 import { WhySection } from "@/components/Why";
 import { PhotoWell, type PhotoWellHandle } from "@/components/PhotoWell";
 import { DescribeField, LossLocationField, OfflineField, PlaceField, QuickChips, SubmitButton } from "@/components/AdviceForm";
@@ -183,6 +185,8 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     why: useRef<HTMLHeadingElement>(null),
     samples: useRef<HTMLHeadingElement>(null),
     phone: useRef<HTMLHeadingElement>(null),
+    plans: useRef<HTMLHeadingElement>(null),
+    whatsapp: useRef<HTMLHeadingElement>(null),
   };
 
   /* ── crop-loss records from this session, newest first ─────────────── */
@@ -669,7 +673,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
 
       <main className="mx-auto w-full max-w-page px-4 md:px-6">
         {/* Voice first on every tab: it opens listening, with typing underneath as the fallback. */}
-        {section !== "ask" && section !== "why" && section !== "samples" && section !== "phone" && speakBar(section)}
+        {section !== "ask" && section !== "why" && section !== "samples" && section !== "phone" && section !== "plans" && section !== "whatsapp" && speakBar(section)}
 
         {/* Ask stays mounted too: the conversation, and a reply still speaking, survive a tab change. */}
         <div hidden={section !== "ask"}>
@@ -763,6 +767,8 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
         {section === "why" && <WhySection headingRef={headings.why} onTour={() => tourStep(0)} />}
         {section === "samples" && <SamplesSection headingRef={headings.samples} />}
         {section === "phone" && <PhoneSection headingRef={headings.phone} />}
+        {section === "plans" && <PlansSection headingRef={headings.plans} />}
+        {section === "whatsapp" && <WhatsAppSection headingRef={headings.whatsapp} />}
         {section === "help" && <HelpSection stateName={place.state} district={place.district} headingRef={headings.help} />}
       </main>
 
