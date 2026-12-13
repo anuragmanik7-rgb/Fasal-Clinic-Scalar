@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fasal Clinic · Architecture & Depth</title>
+<style>
+  @page { size: A4; margin: 12mm 12mm 13mm; }
+  :root { --ink:#0E1B2C; --body:#26323F; --mute:#4B5768; --hal:#F28C28; --leaf:#1E8E4E; --navy:#1B2A6B; --red:#D64545; --line:#DDE3EA; --soft:#F6F7F9; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", "Nirmala UI", Arial, sans-serif; font-size: 9.2pt; line-height: 1.42; color: var(--body); background: #fff; }
+  .tri { height: 2.2mm; background: linear-gradient(90deg, #FF9933 0 33.3%, #fff 33.3% 66.6%, #138808 66.6%); border-bottom: .2mm solid var(--line); }
+  h1 { font-size: 26pt; line-height: 1.05; color: var(--ink); letter-spacing: -.5pt; font-weight: 800; }
+  h2 { font-size: 15.5pt; color: var(--ink); font-weight: 800; letter-spacing: -.3pt; margin: 0 0 1.6mm; display: flex; align-items: center; gap: 2.4mm; break-after: avoid; }
+  h2 .no { font-size: 9pt; background: var(--ink); color: #fff; border-radius: 1.4mm; padding: .6mm 1.8mm; }
+  h3 { font-size: 10.6pt; color: var(--ink); font-weight: 750; margin: 3.2mm 0 1.2mm; break-after: avoid; }
+  p { margin: 0 0 1.6mm; }
+  b { color: var(--ink); }
+  ul { margin: 0 0 1.8mm 4.6mm; } li { margin: .5mm 0; }
+  .lede { font-size: 10.2pt; color: var(--mute); margin-bottom: 3mm; }
+  .sec { break-before: page; padding-top: 1mm; }
+  .k { font-size: 7.8pt; font-weight: 800; letter-spacing: .6pt; text-transform: uppercase; color: var(--hal); }
+  .cap { font-size: 7.8pt; color: var(--mute); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6mm; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.4mm; }
+  .card { border: .3mm solid var(--line); border-radius: 2.4mm; padding: 2.6mm 3mm; background: #fff; break-inside: avoid; }
+  .card.t { border-top: 1.2mm solid var(--c, var(--hal)); }
+  .card h4 { font-size: 9.6pt; color: var(--ink); margin-bottom: 1mm; }
+  .stat { border-radius: 2.4mm; padding: 2.6mm 3mm; background: var(--soft); break-inside: avoid; }
+  .stat .v { font-size: 19pt; font-weight: 800; color: var(--ink); line-height: 1.05; }
+  .stat .l { font-size: 8.2pt; color: var(--mute); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 8.6pt; break-inside: auto; margin: 1mm 0 2.4mm; }
+  th { text-align: left; background: var(--ink); color: #fff; font-size: 8.2pt; padding: 1.5mm 2mm; font-weight: 700; }
+  th:first-child { border-top-left-radius: 1.6mm; } th:last-child { border-top-right-radius: 1.6mm; }
+  td { padding: 1.3mm 2mm; border-bottom: .25mm solid var(--line); vertical-align: top; }
+  tr { break-inside: avoid; }
+  tr:nth-child(even) td { background: #FAFBFC; }
+  td.us, th.us { background: #E7F5EC !important; color: #0F5A31; font-weight: 700; }
+  th.us { background: var(--leaf) !important; color: #fff; }
+  .y { color: var(--leaf); font-weight: 800; } .n { color: #9AA4AF; }
+  .pill { display: inline-block; font-size: 7.8pt; font-weight: 700; border-radius: 9mm; padding: .3mm 2mm; margin: 0 .8mm .8mm 0; background: var(--soft); color: var(--ink); border: .25mm solid var(--line); }
+  .pill.g { background: #E7F5EC; border-color: #BFE3CC; color: #0F5A31; }
+  .pill.o { background: #FFF1E3; border-color: #F6D2AE; color: #8A4A0C; }
+  .pill.r { background: #FDECEC; border-color: #F3C4C4; color: #8E2323; }
+  .code { font-family: Consolas, "Courier New", monospace; font-size: 7.9pt; background: #0E1B2C; color: #E6EDF5; border-radius: 2mm; padding: 2.4mm 3mm; white-space: pre-wrap; break-inside: avoid; line-height: 1.38; }
+  .note { border-left: 1.2mm solid var(--hal); background: #FFF6EC; padding: 2mm 3mm; border-radius: 0 2mm 2mm 0; break-inside: avoid; margin: 1.5mm 0 2.4mm; }
+  .note.g { border-color: var(--leaf); background: #EEF8F2; }
+  .foot { font-size: 7.8pt; color: var(--mute); }
+
+  /* cover */
+  .cover { height: 270mm; display: flex; flex-direction: column; }
+  .cover .band { background: var(--ink); color: #fff; border-radius: 4mm; padding: 9mm 9mm 8mm; position: relative; overflow: hidden; }
+  .cover .band::after { content: ""; position: absolute; right: -25mm; top: -25mm; width: 90mm; height: 90mm; border-radius: 50%; background: radial-gradient(circle, rgba(242,140,40,.45), rgba(242,140,40,0) 70%); }
+  .cover h1 { color: #fff; font-size: 34pt; }
+  .cover h1 em { font-style: normal; color: var(--hal); }
+  .cover .sub { font-size: 12pt; opacity: .9; margin-top: 3mm; max-width: 150mm; }
+  .toc { margin-top: 7mm; display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 6mm; }
+  .toc div { display: flex; gap: 3mm; align-items: baseline; border-bottom: .25mm dashed var(--line); padding: 1.6mm 0; font-size: 10pt; color: var(--ink); font-weight: 600; }
+  .toc span { font-size: 8pt; color: #fff; background: var(--hal); border-radius: 1.2mm; padding: .2mm 1.6mm; font-weight: 800; }
+
+  /* architecture diagram */
+  .arch { break-before: page; }
+  .lane { display: grid; grid-template-columns: 30mm 1fr 56mm; gap: 1.8mm; align-items: stretch; margin-bottom: .6mm; break-inside: avoid; }
+  .lane .tag { border-radius: 2mm; padding: 1.6mm 2mm; color: #fff; background: var(--c); display: flex; flex-direction: column; justify-content: center; }
+  .lane .tag b { color: #fff; font-size: 9pt; display: block; }
+  .lane .tag i { font-style: normal; font-size: 7.6pt; opacity: .92; line-height: 1.25; }
+  .lane .main { border: .35mm solid var(--c); border-radius: 2mm; padding: 1.5mm 2.4mm; font-size: 8pt; line-height: 1.33; background: #fff; }
+  .lane .main b { font-size: 8.4pt; }
+  .lane .fb { border-radius: 2mm; padding: 1.5mm 2.2mm; font-size: 7.7pt; line-height: 1.3; background: #FFF6EC; border: .3mm dashed #E8B27C; color: #5C3A12; }
+  .lane .fb b { color: #8A4A0C; font-size: 7.8pt; }
+  .arrow { text-align: center; color: var(--mute); font-size: 7pt; line-height: 1; margin: -.2mm 0 .2mm 32mm; width: calc(100% - 90mm); }
+  .engines { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2mm; }
+  .engines div { border-radius: 1.6mm; padding: 1.2mm 1.6mm; background: var(--soft); border: .25mm solid var(--line); font-size: 7.6pt; line-height: 1.3; }
+  .engines div b { display: block; font-size: 8pt; }
+  .legend { display: flex; gap: 4mm; font-size: 7.8pt; color: var(--mute); margin: 1mm 0 2mm; flex-wrap: wrap; }
+  .legend span::before { content: ""; display: inline-block; width: 3mm; height: 3mm; border-radius: .8mm; margin-right: 1.2mm; vertical-align: -.5mm; background: var(--c); border: var(--b, none); }
+  .rail { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2mm; margin-top: 1.2mm; }
+  .rail div { border-radius: 2mm; padding: 1.8mm 2.4mm; font-size: 7.8pt; line-height: 1.32; color: #fff; background: var(--c); break-inside: avoid; }
+  .rail div b { color: #fff; display: block; font-size: 8.6pt; }
+
+  /* flow strip */
+  .flow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.6mm; margin: 1mm 0 2mm; }
+  .flow div { border-radius: 2mm; background: var(--soft); padding: 2mm; text-align: center; font-size: 8pt; border-top: 1mm solid var(--hal); break-inside: avoid; }
+  .flow div b { display: block; font-size: 9pt; }
+  .s { font-size: 6.8pt; font-weight: 700; color: var(--navy); white-space: nowrap; }
+  .stat .l .s { font-size: 6.6pt; } th .s { color: #FFD3A3; } th.us .s { color: #fff; }
+  .src ol { margin: 1mm 0 0 6mm; font-size: 7.6pt; line-height: 1.36; } .src li { margin: .7mm 0; break-inside: avoid; } .src a { color: var(--navy); word-break: break-all; text-decoration: none; }
+  .num { display: inline-grid; place-items: center; width: 4.6mm; height: 4.6mm; border-radius: 50%; background: var(--hal); color: #fff; font-size: 7.6pt; font-weight: 800; margin-right: 1.4mm; }
+</style>
+</head>
+<body>
+
+<!-- ═════════════════════════ COVER ═════════════════════════ -->
+<div class="cover">
+  <div class="tri"></div>
+  <div style="height:6mm"></div>
+  <div class="band">
+    <div class="k" style="color:#FFB86B">Fasal Clinic · voice AI farm doctor for Bharat</div>
+    <h1 style="margin-top:3mm">Architecture <em>&amp;</em> depth</h1>
+    <p class="sub">How a farmer's spoken question becomes a checked, grounded answer in their own language in about 5 seconds: every component, every data source, every fallback, every test.</p>
+    <div style="margin-top:6mm; display:flex; gap:2mm; flex-wrap:wrap">
+      <span class="pill o">7 spoken languages</span><span class="pill o">11 on screen</span><span class="pill o">Web + WhatsApp</span><span class="pill o">Live 24×7</span><span class="pill o">42/42 eval</span><span class="pill o">279 tests</span><span class="pill o">161 edge cases</span>
+    </div>
+  </div>
+
+  <div class="grid4" style="margin-top:6mm">
+    <div class="stat"><div class="v">14.9 cr</div><div class="l">small and marginal farm holdings: the farmer we build for <span class="s">[S11]</span></div></div>
+    <div class="stat"><div class="v">≈5 s</div><div class="l">from speaking to hearing the answer (median 3.8–6 s by language)</div></div>
+    <div class="stat"><div class="v">0</div><div class="l">numbers invented by an AI: every price, date and dose is computed or checked by code</div></div>
+    <div class="stat"><div class="v">≈₹0.10</div><div class="l">per question on the web (planning estimate)</div></div>
+  </div>
+
+  <h3 style="margin-top:7mm">Inside</h3>
+  <div class="toc">
+    <div><span>1</span> The architecture, on one page</div>
+    <div><span>2</span> Build depth: logic, data and fallbacks</div>
+    <div><span>3</span> Live reliability and testing</div>
+    <div><span>4</span> The voice-first flow</div>
+    <div><span>5</span> Why voice fits the farmer</div>
+    <div><span>6</span> Problem and market opportunity</div>
+    <div><span>7</span> Competitive edge and adoption</div>
+    <div><span>8</span> Technical depth and relevance</div>
+    <div><span>9</span> Risks and how we handle them</div>
+    <div><span>10</span> Roadmap</div>
+    <div><span>11</span> Sources</div>
+  </div>
+
+  <div class="note g" style="margin-top:auto">
+    <b>The one-line idea.</b> The AI only <i>understands</i> the farmer. Everything that can cost the farmer money (a price, a verdict, a dose, a deadline) is computed by our own code from live government and weather data, checked by guards, and only then spoken back. When any part fails, a backup answers; when we don't know, we say "not sure" and give a number to call.
+  </div>
+  <p class="foot" style="margin-top:2mm">Fasal Clinic · fasal-clinic-280193226731.asia-south1.run.app · WhatsApp: send "join bright-blanket" to +1 415 523 8886</p>
+</div>
+
+<!-- ═════════════════════════ 1. ARCHITECTURE ═════════════════════════ -->
+<div class="arch">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">1</span> The architecture, on one page</h2>
+  <p class="cap" style="margin-bottom:.8mm">Read top to bottom: the path one question takes. Left: the layer and what it delivers. Middle: the primary path. Right (dashed): what takes over when that path fails.</p>
+  <div class="legend">
+    <span style="--c:#1B2A6B">Channels &amp; voice</span><span style="--c:#F28C28">Understanding &amp; safety</span><span style="--c:#1E8E4E">Compute (our code)</span><span style="--c:#7A3FC4">Checks &amp; voice out</span><span style="--c:#FFF6EC; --b:.3mm dashed #E8B27C">Fallback chain</span>
+  </div>
+
+  <div class="lane" style="--c:#1B2A6B">
+    <div class="tag"><b>① Channels</b><i>Reach the farmer where they already are</i></div>
+    <div class="main"><b>Web app, voice first:</b> every tab opens listening; big mic; spoken welcome; text box only at the bottom. <b>WhatsApp (Twilio):</b> voice note in, voice note + text back, instant "please wait". Same brain behind both.</div>
+    <div class="fb"><b>If WhatsApp fails:</b> the same answers on the web link → Meta's WhatsApp API directly (next route). Webhook always returns 200, so messages are never re-sent in a loop.</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="lane" style="--c:#1B2A6B">
+    <div class="tag"><b>② Hear</b><i>Speech → words, and which language</i></div>
+    <div class="main"><b>gpt-4o-mini-transcribe</b> with a language hint turns speech into text; a <b>Whisper language check</b> names the language actually spoken, which decides the reply language for that question.</div>
+    <div class="fb"><b>Then:</b> the browser's own speech recognition → <b>then</b> the type box (works with Wispr Flow) → <b>last:</b> tap a suggested question. Unheard voice note → "please say it again".</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="lane" style="--c:#F28C28">
+    <div class="tag"><b>③ Understand</b><i>Words → a typed, validated form</i></div>
+    <div class="main"><b>Rules in 7+ languages</b> catch common asks first. <b>gpt-4o-mini</b> returns JSON: intent, crop, place, offer price, distress, validated against our own crop, state and district lists. Crop and place carry across turns; a missing slot is asked for by voice.</div>
+    <div class="fb"><b>If the LLM is down or returns broken JSON:</b> JSON repair → keyword rules route alone → fixed reply templates. Invalid values are dropped, never trusted. <b>Last:</b> "here's what I can help with" + an example.</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="lane" style="--c:#D64545">
+    <div class="tag"><b>④ Safety first</b><i>A person in crisis never meets an AI</i></div>
+    <div class="main"><b>Distress phrases (rules) OR the LLM's distress flag</b> → a fixed, human-written script in the farmer's language, with <b>Tele-MANAS 14416</b> <span class="s">[S26]</span>, Kisan Call Centre 1800-180-1551 and 112 <span class="s">[S37]</span>, one tap to call. No model writes this reply.</div>
+    <div class="fb"><b>Never depends on an LLM.</b> Works with every AI service switched off. The call page dials only our helpline numbers.</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="lane" style="--c:#1E8E4E">
+    <div class="tag"><b>⑤ Compute</b><i>Our code turns live data into a decision</i></div>
+    <div class="main">
+      <div class="engines">
+        <div><b>💰 Mandi verdict</b>Live AGMARKNET (data.gov.in) for nearby mandis; offer vs MSP and nearby prices → fair / low / below MSP + better mandi; kg↔quintal; district aliases.</div>
+        <div><b>🌦️ Weather &amp; water</b>Open-Meteo forecast; IMD rain categories; per-crop disease rules (late blight: 2 consecutive humid days); heat, frost, heavy rain; irrigation by soil-water deficit; paddy standing water.</div>
+        <div><b>🍃 Leaf doctor</b>Photo check (is it a leaf, which crop) → our fine-tuned ViT, 54 classes, on CPU → second look by gpt-4o-mini vision when unsure or crops disagree → both agree, or "not sure".</div>
+        <div><b>⛈️ Crop loss</b>Storm codes + event date → 72-hour PMFBY countdown; claim text pre-filled (crop, cause, date, place); GPS from photo → device → district; signed, tamper-proof record; 14447.</div>
+      </div>
+    </div>
+    <div class="fb"><b>Prices:</b> nearby mandis → state average → all-India average → MSP + Kisan Call Centre. <b>Weather:</b> last forecast with its age → "not available right now" + helpline. <b>Leaf:</b> "not sure" + KVK number. <b>Place:</b> village lookup → ask the district once.</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="lane" style="--c:#7A3FC4">
+    <div class="tag"><b>⑥ Guard</b><i>Nothing unsafe or made-up gets out</i></div>
+    <div class="main"><b>Reply guard:</b> any number not in the computed facts is removed; spray advice capped at the <b>label dose</b>; a <b>46-entry banned-pesticide list</b> (CIB&amp;RC) is refused and replaced with safe alternatives; compliance runs on every weather action too.</div>
+    <div class="fb"><b>If a check trips:</b> the AI wording is thrown away and the fixed template for that answer is used instead.</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="lane" style="--c:#7A3FC4">
+    <div class="tag"><b>⑦ Word it</b><i>Short, spoken, in the farmer's language</i></div>
+    <div class="main"><b>gpt-4o-mini rewords a fact sheet</b> (≈60 words, digits kept) in the language spoken. Rejected if it adds a number or a banned chemical.</div>
+    <div class="fb"><b>Then:</b> fixed templates (en, hi, mr, hne) + translation → <b>last:</b> English template.</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="lane" style="--c:#1B2A6B">
+    <div class="tag"><b>⑧ Speak back</b><i>The answer, out loud, plus a card</i></div>
+    <div class="main"><b>Google voice (gTTS)</b> speaks the reply (Chhattisgarhi uses the Hindi voice); a card shows the numbers to keep. The farmer can talk over it to interrupt; the mic re-opens for the next question.</div>
+    <div class="fb"><b>Then:</b> OpenAI speech → <b>last:</b> text and card on screen. Whole request fails → safe "please say it again", never an error screen.</div>
+  </div>
+
+  <div class="rail">
+    <div style="--c:#0E1B2C"><b>☁️ Hosting</b>Google Cloud Run, Mumbai (asia-south1); one instance always warm, so no cold start; Docker image runs on any cloud.</div>
+    <div style="--c:#0E1B2C"><b>🔐 Secrets &amp; trust</b>Keys only in Secret Manager; Twilio signatures verified; file paths sandboxed (no traversal); claim records signed.</div>
+    <div style="--c:#0E1B2C"><b>⏱️ Timeouts &amp; back-off</b>Prices 4 s connect / 8 s read, 10-min back-off; geocoder 3 s / 5 s; LLM health checked once a minute; voice diagnosis capped at 30 s.</div>
+  </div>
+</div>
+
+<!-- ═════════════════════════ 2. BUILD DEPTH ═════════════════════════ -->
+<div class="sec">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">2</span> Build depth: the logic, the data and the fallbacks beyond the APIs</h2>
+  <p class="lede">APIs give us raw speech, raw words and raw numbers. The product is what we built around them: language rules, typed intents, decision engines, data chains, guards and a fallback for every single link.</p>
+
+  <h3>2.1 What is our code, and what is a service</h3>
+  <table>
+    <tr><th style="width:50%">Built by us (the depth)</th><th>Used as a service (swappable)</th></tr>
+    <tr><td>Intent and slot rules in 7+ languages, incl. Chhattisgarhi; language-command parsing ("तमिल में बोलो")</td><td>gpt-4o-mini-transcribe + Whisper (speech to text, language check)</td></tr>
+    <tr><td>Typed intent form and validation against our crop / state / district lists; context carried across turns</td><td>gpt-4o-mini (understanding as JSON; wording; vision second look)</td></tr>
+    <tr><td>Mandi verdict engine: offer parsing, MSP check, nearby-mandi comparison, unit conversion, district aliases, price fallback chain</td><td>data.gov.in AGMARKNET (live mandi prices)</td></tr>
+    <tr><td>Seasonal "sell or wait" model from multi-year monthly mandi history, inflation removed</td><td>Open-Meteo (forecast, soil moisture, evapotranspiration)</td></tr>
+    <tr><td>Per-crop weather disease and pest rules; IMD rain categories; FAO-56 water balance; paddy AWD rule</td><td>gTTS and OpenAI speech (voice out)</td></tr>
+    <tr><td>Fine-tuned ViT leaf model (54 classes) running on our server; the two-AI agreement gate</td><td>Twilio (WhatsApp transport)</td></tr>
+    <tr><td>Crop-loss engine: 72-hour countdown, claim pre-fill, GPS priority, damage range, signed record, evidence PDF</td><td>Google Cloud Run + Secret Manager (hosting)</td></tr>
+    <tr><td>Reply guard (numbers, dose, 46 banned chemicals, safe alternatives); fixed crisis script; templates in 4 languages</td><td></td></tr>
+    <tr><td>Voice-first interface: open listening, hands-free loop, barge-in, per-question language, guided tour</td><td></td></tr>
+  </table>
+
+  <h3>2.2 The data: where it comes from, how we get it, how far to trust it</h3>
+  <table>
+    <tr><th style="width:21%">Data</th><th style="width:27%">Source &amp; how we fetch it</th><th style="width:26%">Why it is authentic</th><th>What we compute from it</th></tr>
+    <tr><td><b>Mandi prices</b></td><td>AGMARKNET through the Government of India's open-data API (data.gov.in), queried per commodity and state at question time</td><td>Official arrival-and-price reports filed by APMC mandis to the agriculture ministry's AGMARKNET system</td><td>Price at the farmer's and nearby mandis; the fair / low / below-MSP verdict; the better mandi and how much more it pays</td></tr>
+    <tr><td><b>Price history</b></td><td>Multi-year monthly modal prices per state and district from AGMARKNET records</td><td>Same official mandi records, over many seasons</td><td>A seasonal band per calendar month (p25 / median / p75 of each month's price ÷ that year's mean), so inflation is removed; typical change over the next 1–3 months</td></tr>
+    <tr><td><b>MSP</b></td><td>Minimum Support Prices announced by the Government of India, kept in our crop table</td><td>Official government floor price</td><td>"Below MSP" alarm; "sell at the procurement centre" advice</td></tr>
+    <tr><td><b>Weather</b></td><td>Open-Meteo forecast API (10 days, Asia/Kolkata): rain, chance of rain, Tmax/Tmin, humidity, wind, ET0, soil moisture; ERA5 archive for the last 30 days vs a 10-year normal</td><td>Built on national weather-service models and the ERA5 reanalysis used in climate science</td><td>Disease / pest / heat / frost / heavy-rain alerts; IMD rain category; dry spell; when and how much to water</td></tr>
+    <tr><td><b>Rain categories</b></td><td>India Meteorological Department definitions</td><td>The national standard</td><td>Large excess ≥ +60%, excess +20…+59, normal −19…+19, deficient −20…−59, large deficient ≤ −60; heavy rain = 64.5 mm a day</td></tr>
+    <tr><td><b>Insurance rules</b></td><td>PMFBY operational guidelines</td><td>The scheme's own rules</td><td>Report localized damage within 72 hours; helpline 14447 <span class="s">[S14]</span>; the claim fields an insurer needs</td></tr>
+    <tr><td><b>Banned pesticides</b></td><td>CIB&amp;RC (Central Insecticides Board) list, 46 entries, plus residue limits and safe alternatives</td><td>The national regulator</td><td>Refuse and replace banned chemicals in every answer and every weather action</td></tr>
+    <tr><td><b>Leaf images</b></td><td>Our ViT fine-tuned on 54 crop-disease classes; runs on the server's CPU</td><td>Our own trained model; no per-photo cost and works if the AI API is down</td><td>A diagnosis, trusted only when a second AI agrees</td></tr>
+    <tr><td><b>Places</b></td><td>Our state and district lists; village lookup (geocoder, 10 states): "Abhanpur" → Raipur</td><td>Official district names with aliases for split and renamed districts</td><td>The farmer's district for prices and weather</td></tr>
+  </table>
+
+  <h3>2.3 The logic inside each engine</h3>
+  <div class="grid2">
+    <div class="card t" style="--c:#F28C28">
+      <h4>💰 Is the trader's price fair?</h4>
+      <ul>
+        <li>Parse the spoken offer ("2100 दे रहा है"); a low number is checked against per-kg vs per-quintal so a lowball offer is never misread as per-kg.</li>
+        <li>Fetch today's live prices for the crop in the farmer's district and nearby mandis; map local crop names to the dataset's names (rice → paddy).</li>
+        <li>Verdict bands: <b>fair</b> (within the local band), <b>low</b> with a <b>better mandi</b> named, <b>below MSP</b>, or above market.</li>
+        <li>A better mandi is shown only when it clearly beats the farmer's own; otherwise no false promise.</li>
+        <li>Sell-or-wait: sell at MSP first; perishables sell soon; <b>wait</b> only when prices here typically rise ≥ 6% within 3 months and today is at or below the seasonal median; <b>sell</b> at or above the seasonal p75 or when a fall is typical.</li>
+      </ul>
+    </div>
+    <div class="card t" style="--c:#1E8E4E">
+      <h4>🌦️ Weather risk and water</h4>
+      <ul>
+        <li>Deterministic per-crop rules over 7 days: blast, brown spot, bacterial leaf blight, late blight (Hutton: 2 consecutive days, Tmin ≥ 10 °C and ≥ 6 h RH ≥ 90%), early blight, yellow rust, powdery mildew, whitefly, fall armyworm, bollworm, heat (≥ 40 °C), frost (≤ 4 °C), heavy rain (≥ 64.5 mm/day or ≥ 100 mm/3 days).</li>
+        <li>Each alert: level, window dates, one plain action; every action passes the compliance check.</li>
+        <li>Irrigation: ETc = Kc × ET0; effective rain = 0.8 × forecast; water on the first day the deficit exceeds the soil's readily available water (sandy 25, loam 45, clay 60 mm); skip if ≥ 10 mm at ≥ 60% chance is due within 2 days; litres per acre = mm × 4,047.</li>
+        <li>Paddy: keep 2–5 cm standing water and alternate wetting and drying, not the plain balance.</li>
+      </ul>
+    </div>
+    <div class="card t" style="--c:#1B2A6B">
+      <h4>🍃 The two-AI leaf gate</h4>
+      <ul>
+        <li>Step 1, photo check (gpt-4o-mini vision, low detail): is it a plant, and which crop? A selfie, document or blank screen gets "please send a leaf photo". If that check is down, colour and skin-tone rules decide.</li>
+        <li>Step 2, our ViT diagnoses (54 classes: tomato, potato, maize, wheat, sugarcane, ragi, capsicum, grape, apple and others).</li>
+        <li>Step 3, cross-check: a second look when ViT is under 35% sure, when the photo check sees a different crop, or can't name one. No confirmation → "not sure", a clearer photo, KVK and helpline numbers.</li>
+        <li>Step 4, treatment worded, then dose guard and banned list.</li>
+      </ul>
+    </div>
+    <div class="card t" style="--c:#D64545">
+      <h4>⛈️ Crop loss in 72 hours</h4>
+      <ul>
+        <li>The farmer's words name the cause (hail, flood, storm); weather storm codes and the event date confirm it.</li>
+        <li><b>report_by = capture time + 72 hours</b>; the countdown is shown and spoken.</li>
+        <li>Location priority: photo GPS → device GPS → district centre, and the record says which.</li>
+        <li>Season from the date (kharif, rabi, zaid); a damage range only for a confident diagnosis.</li>
+        <li>Pre-filled claim message, evidence PDF and a CROPIC-style record, signed so any tampering is detected; 14447 one tap away.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>2.4 The code-based fallback mechanism: when an API does not work</h3>
+  <table>
+    <tr><th style="width:17%">Layer</th><th style="width:27%">First choice</th><th style="width:28%">Then</th><th>Last resort</th></tr>
+    <tr><td><b>Speech to text</b></td><td>gpt-4o-mini-transcribe, language hint</td><td>Browser speech recognition; the type box (Wispr Flow)</td><td>Tap a suggested question</td></tr>
+    <tr><td><b>Understanding</b></td><td>LLM JSON, validated against our lists</td><td>Keyword rules in 11 languages</td><td>"Here's what I can help with" + an example</td></tr>
+    <tr><td><b>Safety</b></td><td>Distress rules or LLM flag → fixed script</td><td>Banned-pesticide filter on every answer</td><td>Dose guardrail</td></tr>
+    <tr><td><b>Wording</b></td><td>LLM rewords a fact sheet</td><td>Templates (en, hi, mr, hne) + translation</td><td>English template</td></tr>
+    <tr><td><b>Mandi prices</b></td><td>Live AGMARKNET, today, farmer's mandi</td><td>Nearby mandis → state average → all-India average</td><td>MSP + Kisan Call Centre</td></tr>
+    <tr><td><b>Weather</b></td><td>Open-Meteo forecast</td><td>Last forecast, with its age stated</td><td>"Not available right now" + helpline</td></tr>
+    <tr><td><b>Place</b></td><td>District picked or spoken</td><td>Village lookup (10 states)</td><td>Ask for the district once</td></tr>
+    <tr><td><b>Leaf check</b></td><td>AI photo check</td><td>Colour and skin-tone rules</td><td>Let the disease model decide</td></tr>
+    <tr><td><b>Disease</b></td><td>Our ViT, on CPU</td><td>gpt-4o-mini vision second look</td><td>"Not sure" + KVK + Kisan Call Centre. Never a confident guess</td></tr>
+    <tr><td><b>Voice reply</b></td><td>gTTS</td><td>OpenAI speech</td><td>Text on screen</td></tr>
+    <tr><td><b>Whole request</b></td><td>The answer</td><td>Safe "please say it again"</td><td>Never an error screen; WhatsApp always gets a 200</td></tr>
+  </table>
+  <div class="note g"><b>Never touched by an LLM:</b> the distress reply and helpline numbers; prices, MSP, the fair-price verdict and the better-mandi suggestion; the 72-hour countdown; banned-pesticide refusals. Switch every AI service off and these still work.</div>
+</div>
+
+<!-- ═════════════════════════ 3. RELIABILITY ═════════════════════════ -->
+<div class="sec">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">3</span> Live reliability and testing</h2>
+  <p class="lede">Built to be used off-script by someone we have never met, on a weak signal, in a language we didn't expect, and to hold up.</p>
+
+  <div class="grid4">
+    <div class="stat"><div class="v">42/42</div><div class="l">core farmer questions passed across 7 languages</div></div>
+    <div class="stat"><div class="v">279</div><div class="l">automated tests passing (regression suite, run before every release)</div></div>
+    <div class="stat"><div class="v">161</div><div class="l">off-script edge cases run against the live site</div></div>
+    <div class="stat"><div class="v">24×7</div><div class="l">one instance always warm: no cold start</div></div>
+  </div>
+
+  <h3>3.1 Per-language results (live site)</h3>
+  <table>
+    <tr><th>Language</th><th>Price</th><th>Rain</th><th>Water</th><th>Disease</th><th>Hail claim</th><th>Trader offer</th><th>Pass</th><th>Median</th></tr>
+    <tr><td>English</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td><b>6/6</b></td><td>4.7 s</td></tr>
+    <tr><td>Hindi</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td><b>6/6</b></td><td>4.1 s</td></tr>
+    <tr><td>Chhattisgarhi</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td><b>6/6</b></td><td>3.8 s</td></tr>
+    <tr><td>Marathi</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td><b>6/6</b></td><td>5.0 s</td></tr>
+    <tr><td>Kannada</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td><b>6/6</b></td><td>5.4 s</td></tr>
+    <tr><td>Telugu</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td><b>6/6</b></td><td>6.0 s</td></tr>
+    <tr><td>Tamil</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td><b>6/6</b></td><td>5.5 s</td></tr>
+  </table>
+  <p class="cap">Pass = the right intent, a reply in the language's own script, and spoken audio. The questions were typed, so speech recognition comes on top.</p>
+
+  <h3>3.2 The regression suite: 279 tests, by area</h3>
+  <table>
+    <tr><th style="width:20%">Area</th><th style="width:8%">Tests</th><th>What is proven (examples from the suite)</th></tr>
+    <tr><td><b>Voice brain</b></td><td>31</td><td>Rule intents; crop and place extraction; context carries crop and place; asks for what's missing; LLM malformed JSON falls back to rules; LLM invalid values and invented numbers rejected; reply guard; dose guard; photo crop disagreement; diagnosis timeout; audio null when TTS fails; internal failure is a safe reply; weather without days is never silent; claim pre-fill and cause from the farmer's words; signature round-trip and tamper detection</td></tr>
+    <tr><td><b>WhatsApp</b></td><td>16</td><td>Voice note transcribed, answered and voiced; each voice note answered in the language it was spoken in; a language asked for covers one reply only; duplicate message ignored; unheard voice note asks again; photo goes to diagnosis; bad signature rejected, good accepted; route stays off without secrets</td></tr>
+    <tr><td><b>Live prices</b></td><td>23</td><td>Verdict fair / low with better market / below MSP / above market; kg conversion; lowball offer not read as per-kg; district aliases and split districts; state spellings; request back-off; failure never logs the key; empty day handled; alternative dataset names</td></tr>
+    <tr><td><b>Sell or wait</b></td><td>20</td><td>Seasonal band removes inflation and needs enough years; advice wait / sell high / sell before a fall / sell at MSP first / sell soon for perishables / no data; district and state level; network failure backs off</td></tr>
+    <tr><td><b>Weather &amp; water</b></td><td>19</td><td>Rules fire and don't fire, per crop; late blight needs consecutive days; heat, frost, heavy rain; alerts sorted and limited to 7 days; every action passes compliance; IMD category bounds; irrigation by deficit vs RAW; skip when rain is coming; paddy standing water; offline uses the last forecast with its age</td></tr>
+    <tr><td><b>Web &amp; API</b></td><td>23</td><td>Diagnose with image, text only, empty file, bad image, pipeline exception and timeout; uncertain vision never reported as a crop; file path traversal blocked; call page opens only our helplines; follow-up with and without AI</td></tr>
+    <tr><td><b>Crop loss</b></td><td>10</td><td>GPS from photo first, then device, then district; southern and western GPS references; season; damage only for a confident diagnosis; report_by is 72 h after capture; evidence PDF and record written; no photo, no record</td></tr>
+    <tr><td><b>Core &amp; safety</b></td><td>50</td><td>Model files and labels present; banned list has 46 entries; endosulfan, monocrotophos, methyl parathion blocked; neem oil and trichoderma allowed; safe alternatives given; language detection for 7 scripts; tiny and empty images rejected; every UI string present in every language; Chhattisgarhi kept end to end</td></tr>
+  </table>
+
+  <h3>3.3 The 161 off-script edge cases we ran on the live site</h3>
+  <div class="grid3">
+    <div class="card"><h4>🗣️ Language</h4><ul><li>Wrong or mixed language (Hinglish, Kannada words in Hindi)</li><li>"तमिल में बोलो" mid-conversation</li><li>Screen in one language, voice in another</li><li>Chhattisgarhi vs Hindi</li></ul></div>
+    <div class="card"><h4>🎙️ Speech &amp; input</h4><ul><li>Silence; an unheard voice note</li><li>Nonsense or a half sentence</li><li>Very long rambling question</li><li>No crop or no place given</li><li>Duplicate WhatsApp message</li></ul></div>
+    <div class="card"><h4>🤖 AI failure</h4><ul><li>Malformed LLM JSON</li><li>LLM invents a number</li><li>LLM suggests a banned chemical</li><li>TTS fails; diagnosis times out</li><li>All AI keys removed</li></ul></div>
+    <div class="card"><h4>🖼️ Photos</h4><ul><li>Bad, empty or tiny image</li><li>Selfie, document, blank screen</li><li>Garden leaf / unknown crop</li><li>Photo crop disagrees with the model</li></ul></div>
+    <div class="card"><h4>💰 Prices &amp; places</h4><ul><li>Mandi has no report today</li><li>Lowball offer that looks per-kg</li><li>kg vs quintal</li><li>District aliases and split districts</li><li>Village name instead of district</li></ul></div>
+    <div class="card"><h4>🛡️ Safety &amp; security</h4><ul><li>Distress phrases → crisis script</li><li>Banned chemical asked for by name</li><li>Over-dose request</li><li>Path traversal; forged webhook</li><li>Tampered claim record</li></ul></div>
+  </div>
+
+  <h3>3.4 Built to stay up</h3>
+  <ul>
+    <li><b>Never an error screen:</b> any unexpected failure becomes a safe "please say it again" reply in the farmer's language.</li>
+    <li><b>WhatsApp always gets a 200,</b> with Twilio's signature verified first, so forged requests are rejected and real ones are never retried in a loop; duplicates are ignored.</li>
+    <li><b>Polite to every provider:</b> timeouts, back-off after failure, health checked once a minute rather than per request.</li>
+    <li><b>Always warm:</b> one Cloud Run instance never sleeps; a second starts under load.</li>
+    <li><b>What broke, and what we fixed:</b> a garden leaf with holes was once called "bell pepper bacterial spot, 86%". Since the cross-check, it says "not sure, send a clearer photo" with the KVK number.</li>
+  </ul>
+</div>
+
+<!-- ═════════════════════════ 4. VOICE-FIRST ═════════════════════════ -->
+<div class="sec">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">4</span> The voice-first flow</h2>
+  <p class="lede">Voice is not a button on a form. It is the front door to every feature: asking, selling, weather, water, crop loss and help. Typing exists only as the fallback at the bottom.</p>
+
+  <div class="flow">
+    <div><b>🎙️ Open</b>Page opens listening; welcome is spoken</div>
+    <div><b>🗣️ Speak</b>Any of 7 languages, no button</div>
+    <div><b>❓ Fill gaps</b>"कौन सी फसल?" asked by voice</div>
+    <div><b>🔊 Hear</b>Answer in the language spoken</div>
+    <div><b>✋ Interrupt</b>Talk over it to stop and re-ask</div>
+    <div><b>🔁 Again</b>Mic re-opens on its own</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card t" style="--c:#1B2A6B">
+      <h4>On the website</h4>
+      <ul>
+        <li><b>Every tab opens listening.</b> Ask, Check crop, Weather &amp; water, Sell or wait, Crop loss and Help start the mic as soon as they show, with "I'm listening… please tell me your problem" under it, in the farmer's language.</li>
+        <li><b>The first screen is one full-width mic</b> with a pain-first headline ("Low price? Sick crop? Hail damage? Just say it."); a spoken welcome, then it listens.</li>
+        <li><b>Hands-free loop:</b> after each answer the mic opens again. One gentle re-prompt on silence; after a second silence it pauses, one tap away.</li>
+        <li><b>Barge-in:</b> the farmer can speak over a reply (or tap it); the reply stops and the mic listens.</li>
+        <li><b>Typing at the bottom only:</b> a text box (works with Wispr Flow) and six example questions; a question from any tab is answered out loud.</li>
+        <li><b>First visit:</b> a short intro (what it is, why voice, key features) with "Skip to the main menu" or a <b>guided tour</b> through every tab, with the mic kept quiet during the tour.</li>
+      </ul>
+    </div>
+    <div class="card t" style="--c:#1E8E4E">
+      <h4>On WhatsApp</h4>
+      <ul>
+        <li><b>Voice note in, voice note and text back,</b> in the language the note was spoken in.</li>
+        <li><b>Instant "Got it, working on your request"</b> so the farmer knows it heard them while the answer is prepared.</li>
+        <li><b>Greeting</b> sends the five things it can do.</li>
+        <li><b>Photo of a leaf</b> goes straight to the two-AI diagnosis.</li>
+        <li><b>Unheard note</b> → "please say it again", never silence.</li>
+        <li><b>Memory</b> keeps language, crop, place and recent history across messages.</li>
+        <li><b>No app to install:</b> the number is shared like any contact.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>4.1 Language that follows the farmer</h3>
+  <ul>
+    <li><b>Detected per question,</b> not per session: a Kannada question gets a Kannada answer even if the screen is in Hindi.</li>
+    <li><b>Spoken command:</b> "तमिल में बोलो" switches every reply after it; on WhatsApp, a language asked for in one message covers that reply only, and the next voice note is answered in the language it was spoken in.</li>
+    <li><b>7 spoken languages:</b> Hindi, English, Chhattisgarhi, Marathi, Kannada, Telugu, Tamil. <b>11 on screen</b> (plus Bengali, Odia, Punjabi, Gujarati).</li>
+    <li><b>Numbers kept as digits</b> in the reply so prices and doses are heard clearly.</li>
+  </ul>
+
+  <h3>4.2 How much of the work runs on voice</h3>
+  <table>
+    <tr><th style="width:24%">Task</th><th style="width:16%">By voice?</th><th>How</th></tr>
+    <tr><td>Fair price; sell or wait</td><td class="y">Fully</td><td>Say the offer; hear the verdict, MSP, the better mandi, and sell or wait with the reason</td></tr>
+    <tr><td>Rain and when to water</td><td class="y">Fully</td><td>Ask; hear alerts, rain outlook and the next watering</td></tr>
+    <tr><td>Sick crop (described)</td><td class="y">Fully</td><td>Describe the symptoms; hear the likely problem and the safe step</td></tr>
+    <tr><td>Crop loss claim</td><td class="y">Fully</td><td>"ओले से फसल खराब हो गई" → countdown, pre-filled claim, 14447</td></tr>
+    <tr><td>Help in crisis</td><td class="y">Fully</td><td>Distress words → script and one-tap call</td></tr>
+    <tr><td>Leaf photo check</td><td>Photo + voice</td><td>The one step that isn't voice, because a leaf is easier shown than described; the result is spoken</td></tr>
+  </table>
+</div>
+
+<!-- ═════════════════════════ 5. USER FIT ═════════════════════════ -->
+<div class="sec">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">5</span> Why voice fits the farmer</h2>
+  <p class="lede">A clear user with a real, recurring money problem, who already asks for help by speaking, and for whom forms and typing are the barrier.</p>
+  <div class="grid4">
+    <div class="stat"><div class="v">14.9 cr</div><div class="l">small and marginal holdings: 88.44% of India's 16.8 crore farm holdings (draft Agriculture Census 2021–22) <span class="s">[S11, S12]</span></div></div>
+    <div class="stat"><div class="v">90%</div><div class="l">of Gujarat farmers offered a voice advice line used it over two years <span class="s">[S1]</span></div></div>
+    <div class="stat"><div class="v">54.7 lakh</div><div class="l">calls answered by the Kisan Call Centre in FY21: farmers already ask by voice <span class="s">[S7]</span></div></div>
+    <div class="stat"><div class="v">48.8 cr</div><div class="l">rural Indians already online (IAMAI–Kantar) <span class="s">[S6]</span></div></div>
+  </div>
+  <h3>Who, exactly</h3>
+  <p>A small farmer on about a hectare (the average holding is 0.96 ha <span class="s">[S11]</span>), with a basic smartphone shared in the family, and three money-or-loss moments every season: <b>selling</b> (a trader's offer at the farm gate or mandi), <b>protecting</b> (a sick leaf, a shop's advice) and <b>recovering</b> (hail or flood, and a 72-hour claim window <span class="s">[S14]</span>). One wrong call can wipe out a season's margin.</p>
+  <p>The phone is usually there, but often shared: 94.4% of rural households have a mobile <span class="s">[S5]</span>, 82.1% a smartphone and 83.3% internet at home, yet only 48.4% of rural women aged 15+ own any mobile, against 80.7% of rural men <span class="s">[S4]</span>. So we design for a shared handset, spoken answers and no sign-up.</p>
+  <h3>Why voice wins over an app with forms</h3>
+  <ul>
+    <li><b>Forms:</b> apps and English portals assume typing and reading confidence. Google's research with lower-literacy users found many did not even recognise a microphone icon, so voice has to be invited in words, not hidden behind an icon <span class="s">[S30]</span>.</li>
+    <li><b>Hands:</b> the question comes up in the field, hands in the soil, holding a leaf or standing in a mandi queue.</li>
+    <li><b>Typing:</b> typing Kannada or Marathi is slow even for those who can.</li>
+    <li><b>Habit:</b> farmers already phone for help. The Kisan Call Centre answered 54.7 lakh calls in FY21 <span class="s">[S7]</span>, in 22 languages <span class="s">[S9]</span> but only from 6 AM to 10 PM <span class="s">[S8]</span>. WhatsApp is farmers' favourite digital channel (IRRI farmer survey, Odisha) <span class="s">[S44]</span>. 14 crore Indians use voice commands, 55% of them rural <span class="s">[S6]</span>. We meet that habit, without office hours or a queue.</li>
+    <li><b>Noise:</b> real farm audio is messy; 56.6% of Hindi recordings in one farm-assistant study had more than one speaker <span class="s">[S22]</span>. So the heard words are shown and the farmer can correct them by talking over the reply.</li>
+    <li><b>Pictures still matter:</b> in one Punjab KVK survey, 47.2% of farmers preferred YouTube and 42% WhatsApp <span class="s">[S39]</span>. A leaf is easier shown than described, so the photo check is the one step that isn't voice.</li>
+    <li><b>Speed:</b> speaking a question takes seconds; the answer comes back in about 5.</li>
+  </ul>
+  <div class="note"><b>What the evidence on voice advice says.</b> In Gujarat, 1,200 cotton farmers were offered a voice advice line: 90% used it, with 22 calls each on average, and they were 12.5% more likely to adopt recommended practices, though no yield or profit gain was measured <span class="s">[S1]</span>. In Odisha, two-way voice advice for 13,675 rice farmers raised yield by 1.7% on average and cut severe crop loss by 10% <span class="s">[S2, S3]</span>. Voice gets used; the money comes from the decision behind it. That is why Fasal Clinic is built around decisions (sell, spray, claim), not just answers.</div>
+  <div class="note g"><b>Pilot done, Raipur.</b> A small pilot with 2–3 farmers in Raipur: they asked real questions by voice and were very happy with the results.</div>
+</div>
+
+<!-- ═════════════════════════ 6. MARKET ═════════════════════════ -->
+<div class="sec" style="break-before: auto; margin-top: 5mm">
+  <h2><span class="no">6</span> Problem and market opportunity</h2>
+  <div class="grid3">
+    <div class="card t" style="--c:#D64545"><h4>💰 Sell</h4><p><b>₹370/quintal</b> lost when Raipur paddy sold at ₹1,999 against an MSP of ₹2,369 <span class="s">[S13]</span> (AGMARKNET data). On a 20-quintal sale that is about <b>₹7,400</b> (an illustration). Across India in 2025, average mandi prices sat below MSP for moong (₹6,917 vs ₹8,768: <b>₹1,851 a quintal</b>), arhar (₹1,133 below) and groundnut (₹1,910 below) <span class="s">[S13]</span>.</p></div>
+    <div class="card t" style="--c:#F28C28"><h4>🍃 Protect</h4><p><b>Up to 40%</b> of crop production is lost to pests and disease (FAO). A guess at the shop counter means the wrong, or a banned, chemical. One Rajasthan study counted 13–15 spray applications per vegetable cycle <span class="s">[S42]</span>.</p></div>
+    <div class="card t" style="--c:#1B2A6B"><h4>⛈️ Recover</h4><p><b>72 hours</b> to report localized crop loss under PMFBY, on 14447 or the app <span class="s">[S14]</span>. PMFBY has paid 26.33 crore applications, about ₹2.06 lakh crore <span class="s">[S15]</span>, yet ₹1,342.03 crore of PMFBY and weather-insurance claims were still pending in Madhya Pradesh alone <span class="s">[S14]</span>, and nationally 97.34% of ₹1.88 lakh crore in claims had been paid by 30 June 2025 <span class="s">[S16]</span>: the money flows when the report is on time. Forms and English calls stop farmers, and the report is late.</p></div>
+  </div>
+  <h3>Size of the opportunity</h3>
+  <table>
+    <tr><th style="width:18%">Layer</th><th style="width:18%">Size</th><th>What it means</th></tr>
+    <tr><td><b>TAM</b></td><td>16.8 crore</td><td>Farm holdings in India, average 0.96 ha (draft Agriculture Census 2021–22) <span class="s">[S11, S12]</span></td></tr>
+    <tr><td><b>SAM</b></td><td>14.9 crore</td><td>Small and marginal holdings (88.44%): our core user <span class="s">[S11]</span></td></tr>
+    <tr><td><b>Reach</b></td><td>48.8 crore</td><td>Rural Indians online (IAMAI–Kantar) <span class="s">[S6]</span>; 56.3 lakh farmers registered in the 10,000-FPO scheme <span class="s">[S28]</span></td></tr>
+    <tr><td><b>Beachhead</b></td><td>3 states</td><td>Chhattisgarh first (Raipur, paddy, Chhattisgarhi), then Maharashtra and Karnataka</td></tr>
+    <tr><td><b>First step</b></td><td>1 district</td><td>Raipur, with the state as sponsor</td></tr>
+  </table>
+  <h3>Who pays</h3>
+  <ul>
+    <li><b>Primary payer: the state agriculture department,</b> as a line item next to the <b>Namo Drone Didi</b> programme (₹1,261 crore for 15,000 drones given to women's self-help groups over FY24–26, to spray as a paid service <span class="s">[S27]</span>). A drone is only as good as the decision on what to spray, where and how much: we are that decision layer. Contract per district or per Drone Didi cluster, not a new scheme.</li>
+    <li><b>What the government gets:</b> fewer wasted sprays and less chemical; a per-village record of which disease is spreading, before it spreads; geo-tagged, time-stamped loss records that speed up PMFBY claims.</li>
+    <li><b>Precedents for a state paying:</b> Odisha has tendered for an operator to run its Ama Krushi mobile farm-advice service <span class="s">[S43]</span>; the Kisan Call Centre cost about ₹72 per call answered in FY21 <span class="s">[S29]</span>; Bharat VISTAAR has a ₹150 crore allocation for FY27 <span class="s">[S18]</span>.</li>
+    <li><b>Later payer:</b> insurers, per claim filed, because verified records make surveys cheaper.</li>
+    <li><b>Farmers never pay.</b></li>
+    <li><b>Size, as an illustration:</b> ≈₹1,470 crore a year if the state paid ₹99 per small holding a year (14.87 crore × ₹99), above our ≈₹75 per farmer a year cost estimate. At FarmerChat's reported ₹33 per farmer a year <span class="s">[S17]</span>, the same base is ≈₹490 crore. Planning numbers, not forecasts.</li>
+  </ul>
+  <h3>Go-to-market: the first 10,000 farmers</h3>
+  <p><span class="num">1</span><b>One district:</b> Raipur, paddy, Chhattisgarhi; the state as sponsor. <span class="num">2</span><b>FPO + KVK + Drone Didis:</b> live demos; each helper onboards a village. <span class="num">3</span><b>WhatsApp share loop:</b> farmers forward the number; no app to install.</p>
+</div>
+
+<!-- ═════════════════════════ 7. COMPETITION ═════════════════════════ -->
+<div class="sec">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">7</span> Competitive edge and adoption potential</h2>
+  <p class="lede">Others do one piece. We do the money moments, by voice, in the farmer's language, and refuse to guess.</p>
+  <table>
+    <tr><th style="width:19%"></th><th>Kisan Call Centre <span class="s">[S8, S9]</span></th><th>Kisan e-Mitra <span class="s">[S10]</span></th><th>Bharat VISTAAR <span class="s">[S18]</span></th><th>FarmerChat <span class="s">[S17, S40]</span></th><th>Plantix</th><th class="us">Fasal Clinic</th></tr>
+    <tr><td><b>Voice in the farmer's language</b></td><td>✓ 22 languages, 6 AM–10 PM</td><td class="y">✓ 11 languages</td><td>✓ helpline 155261, Hindi and English at launch</td><td class="y">✓</td><td class="n">photo-first</td><td class="us">✓ 7 languages, 24×7</td></tr>
+    <tr><td><b>Is the trader's price fair?</b></td><td>market queries</td><td class="n">–</td><td>mandi prices, no verdict</td><td>planned</td><td class="n">–</td><td class="us">✓ verdict + better mandi</td></tr>
+    <tr><td><b>Leaf disease from a photo</b></td><td>experts by phone</td><td class="n">–</td><td>pest alerts (phased)</td><td class="y">✓ expert-reviewed</td><td class="y">✓</td><td class="us">✓ two AIs must agree</td></tr>
+    <tr><td><b>72-hour PMFBY claim</b></td><td>scheme queries</td><td>PMFBY questions</td><td>scheme information</td><td class="n">–</td><td class="n">–</td><td class="us">✓ pre-filled + 14447 <span class="s">[S14]</span></td></tr>
+    <tr><td><b>Crisis safety net</b></td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="n">–</td><td class="us">✓ Tele-MANAS 14416 <span class="s">[S26]</span></td></tr>
+  </table>
+  <p class="cap">"–" means not found in the public material we reviewed, not proof that a product lacks it.</p>
+  <div class="note g"><b>Where we stand, honestly.</b> Voice alone is no longer an edge: Bharat VISTAAR offers voice mandi prices and PMFBY information <span class="s">[S18]</span>, Maharashtra's MahaVISTAAR is adding Marathi, Bhilli and English through BHASHINI <span class="s">[S19]</span>, and KhetiSaathi markets a WhatsApp voice assistant <span class="s">[S20]</span>. Our edge is the complete decision in one conversation: a verdict on the trader's offer with the price source said aloud, a refusal when the leaf is uncertain, a time-stamped loss report with the official 14447 handoff, and a crisis route. We did not find that whole chain in one competitor's public material.</div>
+  <h3>The moat: four things that are hard to copy</h3>
+  <div class="grid4">
+    <div class="card t" style="--c:#1E8E4E"><h4>Grounded numbers</h4><p>Prices, MSP, weather and deadlines are computed from data, never invented by the AI.</p></div>
+    <div class="card t" style="--c:#1B2A6B"><h4>Safety gates</h4><p>Dose guardrail, banned-chemical list, fixed crisis script; every reply is checked.</p></div>
+    <div class="card t" style="--c:#F28C28"><h4>Outcome data</h4><p>Which disease, where, at what price: a village-level record no other app has, growing with every question.</p></div>
+    <div class="card t" style="--c:#7A3FC4"><h4>Neutral channel</h4><p>Government-paid, never sells inputs, so FPOs and Drone Didis can trust it.</p></div>
+  </div>
+  <h3>Why it will be adopted</h3>
+  <ul>
+    <li><b>No app, no sign-up:</b> WhatsApp they already use, or a link. Forced installs lose people: nearly 80% of IFFCO Kisan app users churned within two months, against a 1.8 million active voice-SIM base <span class="s">[S32]</span>.</li>
+    <li><b>No reading, no typing:</b> the barrier that stops most farm apps is gone.</li>
+    <li><b>Trusted introducers:</b> FPOs, KVKs and Drone Didis demo it in person and onboard a village each. 34,000 Krishi Sakhis have already been certified as village farm trainers <span class="s">[S33]</span>.</li>
+    <li><b>Neutral advice:</b> we never sell seeds or chemicals, so the answer isn't a sales pitch.</li>
+    <li><b>Answers that pay back the first day:</b> a fair-price check at the mandi is worth money the same afternoon. Price numbers alone are not enough: an SMS price service in 100 Maharashtra villages did not raise average prices <span class="s">[S34]</span>, which is why we give a verdict and a better mandi with its distance, not just a rate.</li>
+    <li><b>Reminders only when asked:</b> farmer callbacks show diminishing returns after 2–3 calls <span class="s">[S31]</span>, so alerts are opt-in.</li>
+    <li><b>Proof from the field:</b> the Raipur pilot farmers were very happy with the results.</li>
+  </ul>
+</div>
+
+<!-- ═════════════════════════ 8. TECHNICAL DEPTH ═════════════════════════ -->
+<div class="sec">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">8</span> Technical depth and relevance</h2>
+  <p class="lede">Every technical choice maps to a farmer problem: speed because the farmer is standing in a mandi, grounding because a wrong number costs money, refusal because a wrong spray costs the crop.</p>
+
+  <h3>8.1 One request, end to end</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:20%">Step</th><th>What happens</th></tr>
+    <tr><td>1</td><td>Capture</td><td>The page is already listening (or a WhatsApp voice note arrives; Twilio signature checked, duplicate ignored, "please wait" sent).</td></tr>
+    <tr><td>2</td><td>Transcribe</td><td><b>POST /api/transcribe</b>: audio + language hint → gpt-4o-mini-transcribe; Whisper names the spoken language. Errors (no key, empty audio, failed) fall to browser speech or typing.</td></tr>
+    <tr><td>3</td><td>Route</td><td><b>POST /api/voice</b> with text, lang, picked state / district, context (crop, place, last intent) and recent history.</td></tr>
+    <tr><td>4</td><td>Understand</td><td>Rules first; then gpt-4o-mini returns JSON (intent + slots + distress). Values outside our lists are dropped; broken JSON is repaired or ignored.</td></tr>
+    <tr><td>5</td><td>Safety</td><td>Distress → fixed script, stop. Otherwise continue.</td></tr>
+    <tr><td>6</td><td>Fill gaps</td><td>Missing crop / place → <b>need</b> = crop | place | photo; the reply asks by voice and the app shows a picker. Context fills the rest next turn.</td></tr>
+    <tr><td>7</td><td>Compute</td><td>The engine for the intent runs on live data (mandi, weather &amp; water, leaf, crop loss, helpline) and returns a fact sheet + card data.</td></tr>
+    <tr><td>8</td><td>Word &amp; guard</td><td>gpt-4o-mini rewords the fact sheet in the spoken language (≈60 words, digits kept); the guard rejects added numbers or banned chemicals → template.</td></tr>
+    <tr><td>9</td><td>Speak</td><td>gTTS → OpenAI speech → text; audio URL, card and next context returned; the mic re-opens.</td></tr>
+  </table>
+
+  <h3>8.2 The contract the app and WhatsApp share</h3>
+  <div class="code">POST /api/voice
+{ "text": "धान बेचूं या रुकूं?", "lang": "hi", "state": "Chhattisgarh", "district": "Raipur",
+  "context": {"crop": "rice", "last_intent": "market"}, "history": [...] }
+
+→ { "intent": "diagnose | photo | market | weather | water | loss | helpline | chat | unclear",
+    "slots":  {"crop": "rice", "state": "Chhattisgarh", "district": "Raipur", "problem": "..."},
+    "reply":  "short spoken answer in the farmer's language, digits kept",
+    "audio":  "/files/voice_xxx.mp3",          // null if every voice failed → text shown
+    "need":   null,                            // "crop" | "place" | "photo"
+    "card":   {"type": "market", "data": {...}},
+    "goto":   null,                            // "check" | "weather" | "market" | "loss" | "help"
+    "context": {...},                          // carried into the next turn
+    "ai":     true }                           // false = rules + templates answered</div>
+
+  <h3>8.3 The intents, and what each one runs</h3>
+  <table>
+    <tr><th style="width:15%">Intent</th><th>Engine</th></tr>
+    <tr><td>market</td><td>Live mandi prices, MSP, offer verdict, better mandi, sell-or-wait</td></tr>
+    <tr><td>weather / water</td><td>7-day alerts, rain outlook vs normal (IMD category), irrigation plan in mm and litres per acre</td></tr>
+    <tr><td>diagnose</td><td>Symptoms in words → diagnosis pipeline without an image → disease + safe treatment summary</td></tr>
+    <tr><td>photo</td><td>Opens the camera; photo + transcript → two-AI leaf gate; result spoken</td></tr>
+    <tr><td>loss</td><td>72-hour countdown, pre-filled claim, evidence record, 14447</td></tr>
+    <tr><td>helpline</td><td>KVK and Kisan Call Centre numbers for the farmer's district</td></tr>
+    <tr><td>chat / unclear</td><td>General farming answer (guarded) / "please say it again" with an example</td></tr>
+  </table>
+
+  <h3>8.4 Why these choices fit the problem</h3>
+  <div class="grid2">
+    <div class="card"><h4>Fast enough for a mandi queue</h4><p>Rules answer common asks without a model; small, fast models (gpt-4o-mini family); the leaf model runs on our CPU; one instance always warm. Median 3.8–6 s by language.</p></div>
+    <div class="card"><h4>Cheap enough for the state to pay</h4><p>≈₹0.10 a question on the web, ≈₹1 a question in total on WhatsApp, ≈₹75 per farmer a year at scale (planning estimates). Levers: more rules-only routing, gTTS first for voice, open Indic speech models.</p></div>
+    <div class="card"><h4>Safe enough to trust with a crop</h4><p>The model never writes a number; a second AI must agree on a diagnosis; label dose only; 46 banned chemicals refused; crisis handled without AI.</p></div>
+    <div class="card"><h4>Portable and swappable</h4><p>Every provider sits behind one setting with a fallback; the Docker image runs on any cloud; keys only in Secret Manager.</p></div>
+  </div>
+
+  <h3>8.5 What outside research says about each choice</h3>
+  <table>
+    <tr><th style="width:17%">Area</th><th style="width:45%">Published evidence</th><th>What it means for our build</th></tr>
+    <tr><td><b>Speech recognition</b></td><td>On the Voice of India telephone benchmark, word error rates for gpt-4o-mini-transcribe were Hindi 19.6, Marathi 30.7, Kannada 97.5, Telugu 81.2, Tamil 51.9 and Chhattisgarhi 44.6; Sarvam Audio had 5.0, 9.4, 16.3, 18.2, 14.2 and 17.6 <span class="s">[S21]</span>.</td><td>Our current transcriber is weakest exactly where dialect matters. We show the heard words, read numbers back, and are testing an Indic recognizer (Sarvam or BHASHINI) in parallel on the 90-day plan.</td></tr>
+    <tr><td><b>Real farm audio</b></td><td>56.6% of Hindi farm-assistant recordings had several speakers; picking the best speaker changed accuracy sharply <span class="s">[S22]</span>.</td><td>Barge-in and correction by voice; confirm prices and dates before acting on them.</td></tr>
+    <tr><td><b>Leaf diagnosis</b></td><td>A PlantVillage model reached 99.35% on its own test images but about 31% on outside images <span class="s">[S24]</span>. On PlantDoc, cross-dataset accuracy rose only from 15.08% to 29.73% after fine-tuning <span class="s">[S25]</span>.</td><td>Lab accuracy does not survive the field. That is why a second AI must agree, and "not sure" plus the KVK number is a normal answer.</td></tr>
+    <tr><td><b>Mandi data gaps</b></td><td>In selected Assam market panels, 69.3% of market-commodity weeks had no price report <span class="s">[S23]</span>.</td><td>Missing reports are normal, so the chain is nearby mandis → state average → all-India average → MSP + Kisan Call Centre, always saying which was used.</td></tr>
+    <tr><td><b>Pesticide safety</b></td><td>The government keeps a list of pesticides banned, refused registration or restricted in use <span class="s">[S35]</span>.</td><td>The banned list blocks those chemicals; spray advice stays at the label dose, or no dose at all.</td></tr>
+    <tr><td><b>Cost of a voice turn</b></td><td>Published prices: mini transcription $0.003 a minute and mini speech $0.00025 a second, so 20 s in and 30 s out is about $0.0085 of audio <span class="s">[S36]</span>.</td><td>Consistent with our ≈₹0.10 a question on the web; gTTS as the first voice keeps it lower.</td></tr>
+  </table>
+</div>
+
+<!-- ═════════════════════════ 9. RISKS ═════════════════════════ -->
+<div class="sec">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">9</span> Risks and how we handle them</h2>
+  <table>
+    <tr><th style="width:26%">Risk</th><th style="width:13%">Type</th><th>What we already do / plan</th></tr>
+    <tr><td><b>Wrong advice harms a crop</b></td><td><span class="pill r">High impact</span></td><td>Numbers only from computed data; spray limited to the label dose; banned list <span class="s">[S35]</span>; two AIs must agree on a leaf, otherwise "not sure" + KVK. Leaf models that reach 99% in the lab can fall to about 31% on field photos <span class="s">[S24]</span>.</td></tr>
+    <tr><td><b>Speech misheard in a dialect or noisy field</b></td><td><span class="pill o">Likely</span></td><td>The heard words are shown with the answer; the farmer can talk over the reply to correct it; Bhashini or Sarvam for noisy dialect audio on the 90-day plan. Benchmarks show general transcribers can miss most Kannada and Telugu words on phone audio <span class="s">[S21]</span>.</td></tr>
+    <tr><td><b>An AI or data provider fails or raises prices</b></td><td><span class="pill o">Likely</span></td><td>Every service has a fallback and sits behind one setting; the Docker image runs on any cloud; AI cost ≈₹0.10 a question with levers to cut it.</td></tr>
+    <tr><td><b>Mandi has no report today</b></td><td><span class="pill">Common</span></td><td>Nearby mandis → state average → all-India average → MSP + Kisan Call Centre, always saying which was used. Gaps are common: 69.3% of weeks had no report in one Assam study <span class="s">[S23]</span>.</td></tr>
+    <tr><td><b>Farmers don't trust something new</b></td><td><span class="pill">Adoption</span></td><td>No app (WhatsApp); neutral (never sells inputs); introduced in person by FPOs, KVKs and Drone Didis; Raipur pilot farmers very happy.</td></tr>
+    <tr><td><b>The government is slow to pay</b></td><td><span class="pill">Business</span></td><td>Start as a line item next to the drone in one district, not a new scheme, with funded milestones and a written stop date; Odisha's Ama Krushi tender is a working precedent <span class="s">[S43]</span>; insurers later pay per claim filed.</td></tr>
+    <tr><td><b>The pilot runs out of money</b></td><td><span class="pill">Business</span></td><td>BharatAgri shut in 2025 when overheads outran funding <span class="s">[S38]</span>. We price human review and language upkeep into every contract and cap unpaid deployments.</td></tr>
+    <tr><td><b>Weak signal or power</b></td><td><span class="pill o">Likely</span></td><td>Rural power averaged 22.6 hours a day in 2025 <span class="s">[S41]</span> and 83.3% of rural households have home internet <span class="s">[S4]</span>. WhatsApp voice notes send when the signal returns; SMS and IVR for feature phones are on the 30-day plan.</td></tr>
+    <tr><td><b>Farmer data and privacy</b></td><td><span class="pill">Compliance</span></td><td>No sign-up, no name needed; consent line and retention policy (DPDP Act) in the next 30 days. Phones are often shared (only 48.4% of rural women own one <span class="s">[S4]</span>), so nothing sensitive is read aloud or sent without agreement.</td></tr>
+    <tr><td><b>A farmer in distress</b></td><td><span class="pill r">Life safety</span></td><td>Distress words skip the AI entirely: fixed human-written script, Tele-MANAS 14416 (24-hour) <span class="s">[S26]</span>, one tap to call; 112 for immediate danger <span class="s">[S37]</span>.</td></tr>
+  </table>
+  <h3>Dependencies, cost and their fallbacks</h3>
+  <table>
+    <tr><th style="width:24%">Dependency</th><th style="width:20%">Cost today</th><th style="width:18%">Risk</th><th>Fallback</th></tr>
+    <tr><td>OpenAI speech + gpt-4o-mini</td><td>≈₹0.10 per question</td><td>Price or outage</td><td>Rules + templates; Bhashini or Sarvam next</td></tr>
+    <tr><td>gTTS voice</td><td>Free</td><td>Rate limits</td><td>OpenAI speech, then text</td></tr>
+    <tr><td>AGMARKNET (data.gov.in)</td><td>Free</td><td>No report today</td><td>Nearby mandis; state, all-India average</td></tr>
+    <tr><td>Open-Meteo weather</td><td>Free (non-commercial)</td><td>Paid plan at scale</td><td>Budgeted; switch by setting</td></tr>
+    <tr><td>Twilio WhatsApp</td><td>≈₹1 a question in total</td><td>Per-message fees</td><td>Web link; Meta API direct</td></tr>
+    <tr><td>Our ViT leaf model</td><td>No API cost</td><td>Narrow crop set</td><td>"Not sure" + KVK; more training data</td></tr>
+    <tr><td>Google Cloud Run</td><td>Always-on instance</td><td>Single region</td><td>Docker image runs anywhere</td></tr>
+  </table>
+  <div class="note"><b>Honest limits.</b> The language eval questions were typed, so speech recognition comes on top. The leaf model is best on its 9 crops (tomato, potato, maize, wheat, sugarcane, ragi, capsicum, grape, apple) and says "not sure" outside them.</div>
+</div>
+
+<!-- ═════════════════════════ 10. ROADMAP ═════════════════════════ -->
+<div class="sec" style="break-before: auto; margin-top: 4mm">
+  <h2><span class="no">10</span> Roadmap: from answering farmers to acting for them</h2>
+  <div class="grid4">
+    <div class="card t" style="--c:#1E8E4E"><h4>✅ Done</h4><ul><li>Live 24×7, web + WhatsApp</li><li>7 spoken languages, 11 on screen</li><li>Raipur pilot, 2–3 farmers</li><li>42/42 eval, 279 tests, 161 edge cases</li></ul></div>
+    <div class="card t" style="--c:#F28C28"><h4>Next 30 days</h4><ul><li>Partner with Namo Drone Didi, KVKs, FPOs</li><li>SMS and IVR for feature phones</li><li>Consent line and retention policy (DPDP)</li><li>Daily price alert for the farmer's crop</li></ul></div>
+    <div class="card t" style="--c:#1B2A6B"><h4>Next 90 days</h4><ul><li>Drone spray plan: which field, which chemical, how much</li><li>Claim sent straight to the insurer</li><li>Bhashini or Sarvam for noisy dialect audio</li><li>More crops: rice, cotton, chilli</li></ul></div>
+    <div class="card t" style="--c:#7A3FC4"><h4>Next 12 months</h4><ul><li>Village disease-outbreak map for the state</li><li>Soil-health card and scheme eligibility by voice</li><li>Sell-or-store with warehouse receipts</li><li>10 states, 12 languages, FPO dashboards</li></ul></div>
+  </div>
+  <div class="note g" style="margin-top:3mm"><b>North star:</b> rupees kept per farmer per season: a fairer sale, a spray not wasted, a claim not lost.</div>
+  <p class="foot" style="margin-top:3mm">Fasal Clinic · Anurag Manik · fasal-clinic-280193226731.asia-south1.run.app · WhatsApp: send "join bright-blanket" to +1 415 523 8886</p>
+</div>
+
+<!-- ═════════════════════════ 11. SOURCES ═════════════════════════ -->
+<div class="sec src">
+  <div class="tri"></div>
+  <h2 style="margin-top:3mm"><span class="no">11</span> Sources</h2>
+  <p class="cap">Every [S#] marker in this document points to the numbered entry below: publisher, title and full link. Product figures (languages, timings, tests, costs) are our own measurements and planning estimates.</p>
+  <ol>
+    <li><b>J-PAL</b>. Mobile phone-based extension services and agricultural advice for cotton farmers in Gujarat (Avaaj Otalo, 2011–15). <a href="https://www.povertyactionlab.org/evaluation/mobile-phone-based-extension-services-and-agricultural-advice-cotton-farmers-gujarat">https://www.povertyactionlab.org/evaluation/mobile-phone-based-extension-services-and-agricultural-advice-cotton-farmers-gujarat</a></li>
+    <li><b>Precision Development (PxD)</b>. Impact study of a digital extension platform (Ama Krushi, Odisha, 2021–22). <a href="https://registry.precisiondev.org/registry_entry/impact-evaluation-of-digital-extension-platform/">https://registry.precisiondev.org/registry_entry/impact-evaluation-of-digital-extension-platform/</a></li>
+    <li><b>VoxDev</b>. Customised agricultural advice at scale: how digital extension helps Indian farmers. <a href="https://voxdev.org/topic/agriculture/customised-agricultural-advice-scale-how-digital-extension-helps-indian-farmers">https://voxdev.org/topic/agriculture/customised-agricultural-advice-scale-how-digital-extension-helps-indian-farmers</a></li>
+    <li><b>PIB / MoSPI</b>. Press release: Comprehensive Modular Survey, Telecom, rural household and individual access (2025). <a href="https://pib.gov.in/PressReleseDetailm.aspx?PRID=2132330">https://pib.gov.in/PressReleseDetailm.aspx?PRID=2132330</a></li>
+    <li><b>MoSPI</b>. Comprehensive Modular Survey: Telecom, report (2025). <a href="https://www.mospi.gov.in/sites/default/files/publication_reports/CMST_report_m.pdf">https://www.mospi.gov.in/sites/default/files/publication_reports/CMST_report_m.pdf</a></li>
+    <li><b>IAMAI and Kantar</b>. Internet in India report 2024. <a href="https://www.iamai.in/sites/default/files/research/Kantar_%20IAMAI%20report_2024_.pdf">https://www.iamai.in/sites/default/files/research/Kantar_%20IAMAI%20report_2024_.pdf</a></li>
+    <li><b>PIB</b>. Press release: Kisan Call Centre calls answered, FY19–FY21. <a href="https://pib.gov.in/PressReleaseIframePage.aspx?PRID=1741969">https://pib.gov.in/PressReleaseIframePage.aspx?PRID=1741969</a></li>
+    <li><b>BigHaat</b>. Kisan Call Centre 1800-180-1551: free farm advice in your language. <a href="https://www.bighaat.com/kisan-vedika/blogs/kisan-call-centre-1800-180-1551-free-farm-advice-in-your-language-focus">https://www.bighaat.com/kisan-vedika/blogs/kisan-call-centre-1800-180-1551-free-farm-advice-in-your-language-focus</a></li>
+    <li><b>Department of Agriculture &amp; Farmers Welfare</b>. Kisan Call Centre: about us. <a href="https://www.dackkms.gov.in/account/aboutus.aspx">https://www.dackkms.gov.in/account/aboutus.aspx</a></li>
+    <li><b>PIB</b>. Press release: Kisan e-Mitra voice assistant queries and languages (2025). <a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2117392">https://www.pib.gov.in/PressReleasePage.aspx?PRID=2117392</a></li>
+    <li><b>Business Standard</b>. India&#x27;s cropped area, women&#x27;s land ownership rise in agriculture census (draft, 2021–22). <a href="https://www.business-standard.com/industry/agriculture/india-s-cropped-area-women-s-land-ownership-rise-in-agriculture-census-126120900443_1.html">https://www.business-standard.com/industry/agriculture/india-s-cropped-area-women-s-land-ownership-rise-in-agriculture-census-126120900443_1.html</a></li>
+    <li><b>The Week (wire)</b>. Agri census shows farmland, irrigation, women&#x27;s land ownership up; holdings shrink; ministry says report is a draft (2026). <a href="https://www.theweek.in/wire-updates/business/2026/12/09/agri-census-shows-farmland-irrigation-women-s-land-ownership-up-holdings-shrink-min-says-report-is-a-draft.amp.html">https://www.theweek.in/wire-updates/business/2026/12/09/agri-census-shows-farmland-irrigation-women-s-land-ownership-up-holdings-shrink-min-says-report-is-a-draft.amp.html</a></li>
+    <li><b>Lok Sabha (sansad.in)</b>. Unstarred question AU2804: all-India mandi averages for 2025 versus MSP 2025–26. <a href="https://sansad.in/getFile/loksabhaquestions/annex/187/AU2804_5Q9ywE.pdf">https://sansad.in/getFile/loksabhaquestions/annex/187/AU2804_5Q9ywE.pdf</a></li>
+    <li><b>Lok Sabha (sansad.in)</b>. Starred question AS25: PMFBY loss intimation within 72 hours, helpline 14447 and pending claims. <a href="https://sansad.in/getFile/lsapps/loksabhaquestions/annex/188/AS25_tpFUNy.pdf?source=lsapps">https://sansad.in/getFile/lsapps/loksabhaquestions/annex/188/AS25_tpFUNy.pdf?source=lsapps</a></li>
+    <li><b>PIB</b>. Press release: PMFBY insured and paid applications through Rabi 2025–26. <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2304549">https://pib.gov.in/PressReleasePage.aspx?PRID=2304549</a></li>
+    <li><b>Lok Sabha (sansad.in)</b>. Unstarred question AU4292: PMFBY claims generated and paid (to 30 June 2025). <a href="https://sansad.in/getFile/loksabhaquestions/annex/185/AU4292_DJZRv9.pdf">https://sansad.in/getFile/loksabhaquestions/annex/185/AU4292_DJZRv9.pdf</a></li>
+    <li><b>The Hindu BusinessLine</b>. Digital Green launches upgraded version of FarmerChat app. <a href="https://www.thehindubusinessline.com/economy/agri-business/digital-green-launches-upgraded-version-of-farmerchat-app/article71301427.ece">https://www.thehindubusinessline.com/economy/agri-business/digital-green-launches-upgraded-version-of-farmerchat-app/article71301427.ece</a></li>
+    <li><b>PIB</b>. Press release: Bharat VISTAAR farmer advisory service (helpline 155261). <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2239788">https://pib.gov.in/PressReleasePage.aspx?PRID=2239788</a></li>
+    <li><b>PIB</b>. Press release: MahaVISTAAR and BHASHINI agreement for Marathi, Bhilli and English (2026). <a href="https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2348873&amp;lang=2&amp;reg=48">https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2348873&amp;lang=2&amp;reg=48</a></li>
+    <li><b>KhetiSaathi</b>. KhetiSaathi: WhatsApp voice farm assistant (company website). <a href="https://www.khetisaathi.in/">https://www.khetisaathi.in/</a></li>
+    <li><b>arXiv</b>. Voice of India: a telephone speech recognition benchmark across 15 Indian languages (2026). <a href="https://arxiv.org/html/2604.19151">https://arxiv.org/html/2604.19151</a></li>
+    <li><b>arXiv</b>. Speech recognition on Farmer.Chat farm recordings, Hindi and Telugu (2026). <a href="https://arxiv.org/html/2602.03868v2">https://arxiv.org/html/2602.03868v2</a></li>
+    <li><b>arXiv</b>. Missing mandi price reports in selected Assam market panels (2026). <a href="https://arxiv.org/html/2610.39949v1">https://arxiv.org/html/2610.39949v1</a></li>
+    <li><b>PMC (NCBI)</b>. Using deep learning for image-based plant disease detection (PlantVillage). <a href="http://www.ncbi.nlm.nih.gov/pmc/articles/PMC5032846">http://www.ncbi.nlm.nih.gov/pmc/articles/PMC5032846</a></li>
+    <li><b>arXiv</b>. PlantDoc: a dataset for visual plant disease detection (2019). <a href="https://arxiv.org/html/1911.10317v1">https://arxiv.org/html/1911.10317v1</a></li>
+    <li><b>PIB</b>. Press release: Tele-MANAS 24-hour tele mental health helpline 14416. <a href="https://pib.gov.in/PressReleseDetailm.aspx?PRID=1866498">https://pib.gov.in/PressReleseDetailm.aspx?PRID=1866498</a></li>
+    <li><b>PIB</b>. Press release: Namo Drone Didi, drones for women&#x27;s self-help groups (FY24–26). <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2149706">https://pib.gov.in/PressReleasePage.aspx?PRID=2149706</a></li>
+    <li><b>PIB</b>. Press release: 10,000 FPO scheme, farmer registrations (January 2026). <a href="https://www.pib.gov.in/PressReleasePage.aspx?PRID=2224592&amp;reg=3&amp;lang=1">https://www.pib.gov.in/PressReleasePage.aspx?PRID=2224592&amp;reg=3&amp;lang=1</a></li>
+    <li><b>Lok Sabha (sansad.in)</b>. Unstarred question AU2441: Kisan Call Centre expenditure and calls. <a href="https://sansad.in/getFile/loksabhaquestions/annex/176/AU2441.pdf">https://sansad.in/getFile/loksabhaquestions/annex/176/AU2441.pdf</a></li>
+    <li><b>Google Next Billion Users</b>. Voice playbook: designing voice interfaces for new internet users. <a href="https://static.googleusercontent.com/media/nextbillionusers.google/en//tools/voice-playbook.pdf">https://static.googleusercontent.com/media/nextbillionusers.google/en//tools/voice-playbook.pdf</a></li>
+    <li><b>IDinsight</b>. When is the best time to send IVR and SMS messages to farmers?. <a href="https://www.idinsight.org/article/when-is-the-best-time-to-send-ivr-and-sms-messages-to-farmers/">https://www.idinsight.org/article/when-is-the-best-time-to-send-ivr-and-sms-messages-to-farmers/</a></li>
+    <li><b>GSMA</b>. IFFCO Kisan agricultural app: case study (2016). <a href="https://www.gsma.com/solutions-and-impact/connectivity-for-good/mobile-for-development/wp-content/uploads/2016/10/IFFCO-Kisan-Agricultural-App">https://www.gsma.com/solutions-and-impact/connectivity-for-good/mobile-for-development/wp-content/uploads/2016/10/IFFCO-Kisan-Agricultural-App</a></li>
+    <li><b>PIB</b>. Press release: Krishi Sakhi certification (2024). <a href="https://pib.gov.in/PressReleseDetailm.aspx?PRID=2026015">https://pib.gov.in/PressReleseDetailm.aspx?PRID=2026015</a></li>
+    <li><b>World Bank</b>. Randomized trial of Reuters Market Light SMS price information in 100 Maharashtra villages. <a href="https://openknowledge.worldbank.org/server/api/core/bitstreams/8c37abc7-12bc-5f9b-b24b-ed217ea7221c/content">https://openknowledge.worldbank.org/server/api/core/bitstreams/8c37abc7-12bc-5f9b-b24b-ed217ea7221c/content</a></li>
+    <li><b>Directorate of Plant Protection, Quarantine &amp; Storage (PPQS)</b>. List of pesticides banned, refused registration and restricted in use. <a href="https://ppqs.gov.in/sites/default/files/list_of_pesticides_which_are_banned_refused_registration_and_restricted_in_use_0.pdf">https://ppqs.gov.in/sites/default/files/list_of_pesticides_which_are_banned_refused_registration_and_restricted_in_use_0.pdf</a></li>
+    <li><b>OpenAI</b>. API pricing. <a href="https://platform.openai.com/docs/pricing.md">https://platform.openai.com/docs/pricing.md</a></li>
+    <li><b>Ministry of Home Affairs</b>. Emergency Response Support System (112). <a href="https://www.mha.gov.in/emergency-response-support-system-erss">https://www.mha.gov.in/emergency-response-support-system-erss</a></li>
+    <li><b>Inc42</b>. Agritech startup BharatAgri shuts operations due to funding crunch (2025). <a href="https://inc42.com/buzz/agritech-startup-bharatagri-shuts-operations-due-to-funding-crunch/">https://inc42.com/buzz/agritech-startup-bharatagri-shuts-operations-due-to-funding-crunch/</a></li>
+    <li><b>Society of Extension Education (SEEA)</b>. Punjab KVK survey of farmers&#x27; social media preferences (2025). <a href="https://api.seea.org.in/uploads/pdf/2026-90916.pdf">https://api.seea.org.in/uploads/pdf/2026-90916.pdf</a></li>
+    <li><b>NITI Aayog Frontier Tech Hub</b>. Retrieval-grounded AI advisory: bringing voice-first crop guidance to over a million Indian farmers. <a href="https://frontiertech.niti.gov.in/story/retrieval-grounded-ai-advisory-bringing-voice-first-crop-guidance-to-over-a-million-indian-farmers/">https://frontiertech.niti.gov.in/story/retrieval-grounded-ai-advisory-bringing-voice-first-crop-guidance-to-over-a-million-indian-farmers/</a></li>
+    <li><b>PIB</b>. Press release: rural power supply hours (2025). <a href="https://pib.gov.in/PressReleseDetail.aspx?PRID=2105394">https://pib.gov.in/PressReleseDetail.aspx?PRID=2105394</a></li>
+    <li><b>ICAR (Indian Journal of Extension Education)</b>. Study of pesticide use among 100 vegetable-growing households in Rajasthan. <a href="https://epubs.icar.org.in/index.php/IJEE/article/download/119141/45826/465625">https://epubs.icar.org.in/index.php/IJEE/article/download/119141/45826/465625</a></li>
+    <li><b>Department of Agriculture, Government of Odisha</b>. Ama Krushi request for proposal (mobile farm extension operator). <a href="https://agri.odisha.gov.in/sites/default/files/2022-03/Ama%20Krushi%20RFP%20OCAC_final.pdf">https://agri.odisha.gov.in/sites/default/files/2022-03/Ama%20Krushi%20RFP%20OCAC_final.pdf</a></li>
+    <li><b>IRRI (International Rice Research Institute)</b>. Farmer survey, Odisha: WhatsApp is farmers' favourite digital channel. <a href="https://www.irri.org/">https://www.irri.org/</a></li>
+  </ol>
+</div>
+
+</body>
+</html>
