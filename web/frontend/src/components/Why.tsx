@@ -182,7 +182,7 @@ const PARTS = [
   { k: "leaf", t: "Our leaf model is unsure", ok: "ViT diagnosis, and GPT-4o-mini vision must agree", bad: "If the two disagree or confidence is low: \"I'm not sure\" plus the KVK number. No guessed spray." },
   { k: "tts", t: "Google voice (gTTS)", ok: "The reply is spoken", bad: "OpenAI speech speaks it; if that fails too, the text and card stay on screen" },
   { k: "wx", t: "Open-Meteo weather", ok: "Rain and storm alerts for the district", bad: "The last cached forecast with its time, and a plain \"check again later\"" },
-  { k: "wa", t: "Twilio WhatsApp", ok: "Voice note in, voice note back", bad: "The same brain on the web link; the Meta API directly is the next route" },
+  { k: "wa", t: "WhatsApp", ok: "Voice note in, voice note back", bad: "The same brain on the web link; the Meta API directly is the next route" },
   { k: "crisis", t: "A farmer in distress", ok: "Normal answer", bad: "Never AI: a fixed human-written script and Tele-MANAS 14416, one tap to call" },
 ];
 function BreakIt() {
@@ -548,7 +548,7 @@ const FAQ: [string, string, number[]?][] = [
   ["What does it not do yet?", "The eval questions were typed, so speech recognition comes on top; the leaf model is best on its 9 crops (tomato, potato, maize, wheat, sugarcane, ragi, capsicum, grape, apple) and says \"not sure\" outside them."],
   ["How do you stop wrong pesticide advice?", "Label dose only, never a stronger mix; the government's banned and restricted list; a diagnosis only when our model and a second AI agree; otherwise \"not sure\" and the KVK number. A second check matters because a leaf model that reached 99.35% in the lab fell to about 31% on outside photos.", [35, 24]],
   ["How does the crop-loss claim work?", "Say the crop was hit by hail or flood: the 72-hour PMFBY countdown starts, the claim text is pre-filled with crop, cause, date and location, 14447 is one tap away, and a geo-tagged photo record is kept."],
-  ["What's built by you vs. an API?", "Ours: language rules in 7 languages, intent and slot logic, the mandi fallback chain, MSP and verdict logic, the fine-tuned leaf model, the two-AI agreement gate, safety checks, the claim flow, WhatsApp language routing and the voice-first UI. APIs: speech-to-text, gpt-4o-mini, text-to-speech, data.gov.in, Open-Meteo, Twilio."],
+  ["What's built by you vs. an API?", "Ours: language rules in 7 languages, intent and slot logic, the mandi fallback chain, MSP and verdict logic, the fine-tuned leaf model, the two-AI agreement gate, safety checks, the claim flow, WhatsApp language routing and the voice-first UI. APIs: speech-to-text, gpt-4o-mini, text-to-speech, data.gov.in, Open-Meteo, WhatsApp messaging."],
   ["Where does it run?", "Google Cloud Run in Mumbai (asia-south1), one instance always warm. Keys live in Secret Manager. The Docker image runs on any cloud."],
 ];
 function Faq() {
@@ -701,7 +701,7 @@ export function WhySection({ headingRef, onTour }: { headingRef: RefObject<HTMLH
             details={<>
               <p><b>Built by us, beyond the APIs:</b> language rules in 7 languages; intent and slot extraction into a typed form; the mandi fallback chain; MSP and sell-or-wait verdict logic; a fine-tuned ViT leaf model (54 classes, 9 crops); the two-AI agreement gate; number, dose and banned-chemical guards; the crisis script; the 72-hour claim flow; WhatsApp language routing; and the voice-first interface.</p>
               <p><b>Why the checks exist:</b> on a public phone-audio benchmark, a general transcriber missed most Kannada and Telugu words (word error rate 97.5 and 81.2) while an Indic model reached 16.3 and 18.2<Src n={21} />; a leaf model at 99.35% in the lab fell to about 31% on outside photos<Src n={24} />, and fine-tuning on another set lifted cross-dataset accuracy only from 15.08% to 29.73%<Src n={25} />; and 69.3% of market-weeks had no price report in one Assam study<Src n={23} />. So the heard words are shown, a second AI must agree on a leaf, and prices fall back from nearby mandis to the state average, the all-India average, then MSP.</p>
-              <p><b>Used as services:</b> gpt-4o-mini-transcribe and Whisper (speech), gpt-4o-mini (understanding, vision second look), gTTS and OpenAI speech (voice), data.gov.in AGMARKNET (prices), Open-Meteo (weather), Twilio (WhatsApp), Google Cloud Run (hosting).</p>
+              <p><b>Used as services:</b> gpt-4o-mini-transcribe and Whisper (speech), gpt-4o-mini (understanding, vision second look), gTTS and OpenAI speech (voice), data.gov.in AGMARKNET (prices), Open-Meteo (weather), WhatsApp messaging, Google Cloud Run (hosting).</p>
             </>}>
             <Pipeline />
           </Sec>

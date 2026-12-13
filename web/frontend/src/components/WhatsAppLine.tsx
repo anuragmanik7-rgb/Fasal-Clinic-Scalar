@@ -2,7 +2,7 @@ import { MessageCircle } from "lucide-react";
 import { useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
-/** The WhatsApp number (Twilio sandbox) and the join words the farmer sends first. */
+/** The WhatsApp number (sandbox) and the join words the farmer sends first. */
 export const WA_NUMBER = "+1 415 523 8886";
 export const WA_JOIN = "join bright-blanket";
 export const WA_LINK = `https://wa.me/14155238886?text=${encodeURIComponent(WA_JOIN)}`;

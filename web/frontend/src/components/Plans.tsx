@@ -36,7 +36,7 @@ const T = {
     paid_note: "Demo payment done. In production this is a UPI payment link (Razorpay); its webhook adds the number to the paid list.",
     how_t: "How the gate works",
     how: [
-      "Farmer sends a WhatsApp voice note. Twilio signs the request; we reject anything unsigned.",
+      "Farmer sends a WhatsApp voice note. Every request is signed; we reject anything unsigned.",
       "We look up the sender's number in the paid list (paid-until date, plan).",
       "Paid or covered: full answer. Not paid: free basics + a payment link. Crisis line: always open.",
       "The state is billed per active, covered farmer each month, from the message log.",
@@ -66,7 +66,7 @@ const T = {
     paid_note: "डेमो भुगतान हो गया। असल में यह UPI भुगतान लिंक (Razorpay) होगा; उसका वेबहुक नंबर को पेड सूची में जोड़ देगा।",
     how_t: "जाँच कैसे होती है",
     how: [
-      "किसान WhatsApp पर वॉइस नोट भेजता है। Twilio अनुरोध पर हस्ताक्षर करता है; बिना हस्ताक्षर वाला हम अस्वीकार करते हैं।",
+      "किसान WhatsApp पर वॉइस नोट भेजता है। हर अनुरोध पर हस्ताक्षर होता है; बिना हस्ताक्षर वाला हम अस्वीकार करते हैं।",
       "हम भेजने वाले का नंबर पेड सूची में देखते हैं (कब तक, कौन सा प्लान)।",
       "पेड या कवर: पूरा जवाब। पेड नहीं: मुफ़्त सुविधाएँ + भुगतान लिंक। संकट हेल्पलाइन: हमेशा खुली।",
       "राज्य को हर महीने सक्रिय, कवर किसानों के हिसाब से बिल, संदेश लॉग से।",
