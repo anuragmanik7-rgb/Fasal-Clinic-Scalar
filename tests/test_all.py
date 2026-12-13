@@ -1,6 +1,6 @@
 """
-AgriBloom Agentic — Full Integration Test Suite
-Tests every feature end-to-end before hackathon submission.
+Fasal Clinic — full integration test suite
+Tests every feature end to end.
 """
 import pytest
 import json
@@ -56,7 +56,7 @@ class TestModel:
 # TEST GROUP 2: COMPLIANCE ENGINE (CRITICAL)
 # ═══════════════════════════════════════════════════════════════════════════════
 class TestComplianceFull:
-    """Exhaustive compliance testing — judges will probe this."""
+    """Exhaustive compliance testing: banned chemicals must never get through."""
 
     def test_endosulfan_blocked(self):
         from agents.compliance_agent import run_compliance

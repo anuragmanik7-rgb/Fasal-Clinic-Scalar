@@ -1,14 +1,107 @@
-# 🌾 Fasal Clinic — voice-first AI farm assistant
+# 🌾 Fasal Clinic: a voice-first farm assistant for India's small farmers
 
-**Build for Bharat (Scaler) 2026, Round 2** | Theme: Livelihoods and small business
+[![tests](https://github.com/anuragmanik7-rgb/Fasal-Clinic-Scalar/actions/workflows/tests.yml/badge.svg)](https://github.com/anuragmanik7-rgb/Fasal-Clinic-Scalar/actions/workflows/tests.yml)
+[![docker compose smoke test](https://github.com/anuragmanik7-rgb/Fasal-Clinic-Scalar/actions/workflows/compose-smoke.yml/badge.svg)](https://github.com/anuragmanik7-rgb/Fasal-Clinic-Scalar/actions/workflows/compose-smoke.yml)
 
-> Tap the mic, ask in your own language — "धान बेचूं या रुकूं?", "कल बारिश होगी?", "खेत में पानी कब दूं?",
-> "पत्ते पीले हो रहे हैं" — and hear the answer: mandi price vs MSP, rain and disease-risk alerts, irrigation advice,
-> crop diagnosis (by symptoms or a photo), a crop-loss record for insurance, and helplines. 11 languages.
+**Speak in your language. Know what to do.** A farmer asks out loud ("धान बेचूं या रुकूं?", "ಎಲೆ ಹಳದಿ ಆಗ್ತಿದೆ",
+"ओले से फसल खराब हो गई") and hears the answer back in the same language: is the trader's price fair, what is wrong with
+this leaf and what is safe to spray, and how to file a crop-loss claim inside the 72-hour window.
+
+| | |
+|---|---|
+| **Live** | **https://fasal-clinic-280193226731.asia-south1.run.app** (always on, opens listening) |
+| **WhatsApp** | Send `join bright-blanket` to **+1 415 523 8886**, then say "hi" or send a voice note |
+| **Languages** | Spoken in 7 (Hindi, English, Chhattisgarhi, Marathi, Kannada, Telugu, Tamil); screen text in 11 (adds Bengali, Odia, Punjabi, Gujarati) |
+| **Proof** | 42/42 language eval ([EVAL.md](docs/EVAL.md)) · 279 automated tests (badge above) · leaf model accuracy ([MODEL.md](docs/MODEL.md)) · every fallback ([FALLBACKS.md](docs/FALLBACKS.md)) |
+| **Full write-up** | [Architecture & Depth (PDF, 17 pages, 44 sources)](docs/Fasal_Architecture_and_Depth.pdf) |
+
+## Why voice, for this user
+
+- **Who:** India has 16.8 crore farm holdings; 88.44% (about 14.9 crore) are small and marginal (Agriculture Census
+  2021–22, draft).
+- **How they already ask for help:** by talking. The Kisan Call Centre takes about 54.7 lakh calls a year, but only
+  6 AM–10 PM (PIB). In an IRRI farmer survey in Odisha, WhatsApp was farmers' favourite digital channel.
+- **Why not typing:** hands are muddy and the farmer is in the field; typing Kannada or Marathi script on a phone is
+  slow. Speaking a question takes seconds.
+- **So voice is the whole interface, not an add-on:** the page opens listening, the farmer can interrupt mid-answer
+  (barge-in), every tab has a "tell us out loud" bar, and WhatsApp voice notes are answered in the language spoken.
+
+## What it does: three money moments
+
+| Moment | Farmer says | Hears back | What makes it trustworthy |
+|---|---|---|---|
+| **Sell or wait** | "व्यापारी 2100 दे रहा है, सही है?" | Live mandi price vs MSP, the offer checked, a better mandi nearby | Numbers come from AGMARKNET and the MSP table, never from the AI |
+| **Leaf doctor** | "ಎಲೆ ಮೇಲೆ ಕಲೆ ಇದೆ" + photo | Disease, safe treatment, what never to spray, a downloadable report; or "not sure, send a clearer photo" | Our own ViT model + an independent second opinion; banned chemicals blocked by plain code |
+| **72-hour claim** | "ओले से धान खराब हो गया" | Hours left, three steps, the PMFBY claim message pre-filled, 14447 one tap away | Weather data confirms the event; crop, date and GPS filled in |
+
+Plus weather and watering advice (FAO-56), the right helpline, and a fixed, human-written crisis script (no AI) with
+one tap to Tele-MANAS 14416 if a farmer sounds hopeless. Asking about a leaf on the Ask page takes the farmer straight
+to Crop check to upload the photo.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A["🎙️ Web mic / WhatsApp voice note"] --> B["Speech to text<br/>gpt-4o-mini-transcribe + Whisper language check"]
+  B --> C["Understand<br/>keyword rules in 11 languages, then gpt-4o-mini JSON, checked"]
+  C --> D["Compute from data<br/>AGMARKNET · MSP · Open-Meteo · our ViT model"]
+  D --> E["Check<br/>no new numbers · label dose only · banned list"]
+  E --> F["🔊 Spoken reply + card<br/>gTTS in the farmer's language"]
+  B -. fails .-> B2["Browser speech / type box"]
+  C -. fails .-> C2["Rules alone, then fixed templates"]
+  D -. no price today .-> D2["Nearby mandis → state → all-India average → MSP + Kisan Call Centre"]
+  D -. unsure leaf .-> D3["Second opinion, else 'not sure' + KVK number"]
+  F -. fails .-> F2["OpenAI speech, then text"]
+```
+
+No single point of failure: every layer has a fallback, listed with timeouts in [FALLBACKS.md](docs/FALLBACKS.md).
+Live proof: `GET /api/fallbacks` on the deployed site shows which link of each chain is active.
+
+### What is ours, beyond the APIs
+
+| Piece | Where |
+|---|---|
+| Fine-tuned Vision Transformer, 54 classes, runs on CPU with no API cost | `models/checkpoints/vit_crop_disease/`, [MODEL.md](docs/MODEL.md) |
+| Intent, crop, place and offer understanding in 11 languages, with memory across turns | `utils/voice_intent.py` |
+| Spoken replies built from real data; AI wording rejected if it adds a number or a banned chemical | `utils/voice_replies.py` |
+| Fair-price verdict, better-mandi search, seasonal sell-or-wait | `utils/market_data.py`, `utils/live_prices.py` |
+| PMFBY 72-hour claim builder | `utils/crop_loss.py` |
+| FAO-56 irrigation and disease-risk alerts | `utils/water.py` |
+| Banned-pesticide and dose guardrail (plain code, not an AI) | `agents/compliance_agent.py`, `compliance/` |
+| WhatsApp bot with signature check and language routing | `utils/whatsapp_bot.py` |
+| Downloadable leaf report in 11 languages | `web/frontend/src/components/LeafReport.tsx` |
+
+## How it compares
+
+|  | Kisan Call Centre | Kisan e-Mitra | FarmerChat | Plantix | **Fasal Clinic** |
+|---|---|---|---|---|---|
+| Voice in local language | ✓ humans, 6 AM–10 PM | ✓ 11 languages | ✓ | ✕ photo app | ✓ 7 spoken, 24x7, WhatsApp |
+| Is the trader's price fair? | ~ prices by phone | – | planned | – | ✓ verdict + better mandi |
+| Leaf disease | ✓ experts, by phone | – | ✓ | ✓ | ✓ two checks must agree |
+| 72-hour PMFBY claim | – | ~ answers PMFBY questions | – | – | ✓ pre-filled + 14447 |
+| Crisis safety net | – | – | – | – | ✓ Tele-MANAS 14416 |
+
+**Who pays:** the state agriculture department, as a line item next to its drone programme (Namo Drone Didi): we tell
+each drone what to spray, where and how much, and we never sell inputs, so advice stays neutral. **Done so far:** a
+small Raipur pilot with 2–3 farmers, who were very happy with the results.
+
+## Risks and how we handle them
+
+| Risk | What we do |
+|---|---|
+| A wrong leaf diagnosis | Two independent checks must agree, otherwise "not sure" + KVK number; 0 confident wrong answers on our outside test ([MODEL.md](docs/MODEL.md)) |
+| A wrong or missing price | Only data sources quote prices; the fallback chain ends at MSP + Kisan Call Centre, never a made-up number |
+| Unsafe chemical advice | Banned list and label-dose guardrail in plain code on every answer |
+| Noisy dialect audio | Language detected first; text box and suggested questions always there; field testing in Chhattisgarhi is next |
+| AI or API outage or cost | Rules and fixed templates answer without the AI; each service is swappable (Bhashini or Sarvam next) |
+| Privacy | Keys only in Google Secret Manager; WhatsApp context held in memory, not a database; no data sold |
+
+Honest limits: the 42/42 eval questions were typed, so speech recognition comes on top; the leaf model is strongest
+on the crops in its label map.
 
 ## ▶️ Run it (Docker)
 
-You need only Docker (Docker Desktop on Windows/macOS). No API keys and no `.env` file are needed to start.
+You need only Docker. No API keys and no `.env` file are needed to start.
 
 ```bash
 git clone https://github.com/anuragmanik7-rgb/Fasal-Clinic-Scalar.git fasal-clinic
@@ -16,187 +109,60 @@ cd fasal-clinic
 docker compose up --build
 ```
 
-Open **http://localhost:8000**. The first build takes about 5–10 minutes (it downloads CPU-only PyTorch and the
-other packages); later starts take seconds, and the crop model finishes loading about 20 s after the page appears.
-A "Download ZIP" of the repo works too: the model is in the repo as plain files (no Git LFS).
+Open **http://localhost:8000**. The first build takes about 5–10 minutes (CPU-only PyTorch); the crop model finishes
+loading about 20 s after the page appears. The model is in the repo as plain files (no Git LFS), so "Download ZIP"
+works too.
 
-Without keys, the page, crop-photo diagnosis with our own model, weather & water advice and mandi prices all work;
-features that need a key say the key is not set. For AI answers and server-side voice transcription, copy
-`.env.example` to `.env`, put in your `OPENAI_API_KEY`, and run
-`docker compose up` again. Stop with `Ctrl+C`, or `docker compose down`.
+Without keys, the page, crop-photo diagnosis with our own model, weather and water advice and mandi prices all work.
+For AI answers and server-side voice transcription, copy `.env.example` to `.env`, add `OPENAI_API_KEY`, and run
+`docker compose up` again.
 
-## 🎙️ Voice-first
-
-Farmers speak instead of typing: tap the mic, ask in your own language (photo check, weather & water, sell or wait,
-crop-loss record, helpline), and hear the answer read back. With `OPENAI_API_KEY` set the server transcribes the voice
-note; without it the app uses the browser's own speech recognition where available, or a text box. The API is
-described in [`docs/VOICE_API.md`](docs/VOICE_API.md).
-
-
-### ✍️ Written during the hackathon (Round 2, 27–30 Nov 2026)
-
-About 3,800 lines of new code written in this round:
-
-| File | Lines | What it does |
-|------|------:|--------------|
-| `utils/voice_intent.py` | 585 | Understands a spoken question: intent, crop, district; memory across turns; asks back when something is missing |
-| `utils/voice_replies.py` | 617 | Short spoken answers in 11 languages from real data (mandi vs MSP, rain, irrigation, diagnosis, helplines) |
-| `web/server.py` (section 6b) | ~270 | `/api/voice`, `/api/voice/status`, OpenAI `gpt-4o-mini-transcribe` speech-to-text with language hints |
-| `web/frontend/src/components/Ask.tsx` | 664 | Voice-first screen: one mic, conversation, spoken replies, hand-over from every tab |
-| `web/frontend/src/components/VoiceCards.tsx` | 208 | Answer cards (price, weather, diagnosis) under each spoken reply |
-| `web/frontend/src/components/SpeakBar.tsx` | 65 | "Tell us your problem out loud" bar at the top of every tab |
-| `web/frontend/src/lib/voice.ts` | 396 | Mic recording with silence auto-stop, server or browser speech recognition, spoken playback |
-| `utils/i18n.py` (voice + pitch strings) | ~440 | All new screen text in 11 languages, incl. Chhattisgarhi |
-| `tests/test_voice.py` | 479 | 70 tests for the voice layer |
-| `Dockerfile`, `docker-compose.yml`, `.github/workflows/compose-smoke.yml` | 126 | One-command start with no keys; CI clones the repo and checks the app opens on port 8000 |
-
----
-
-## 🚀 Features
-
-| Feature | Description |
-|---------|-------------|
-| 🎙️ **Voice-first** | One mic: speak a question, hear the answer; remembers crop and district; asks back when something is missing |
-| 🗣️ **Speech to text** | OpenAI `gpt-4o-mini-transcribe`; without a key, the browser's own speech recognition |
-| 🔬 **Crop-disease model** | ViT, 54 classes, runs locally on CPU (bundled, no API cost) |
-| 🧠 **OpenAI fallback (gpt-4o-mini)** | Understands questions, words answers, reads photos of crops outside the model |
-| 💰 **Sell or wait** | Live mandi prices (CEDA–AGMARKNET) vs MSP and the 2-year seasonal range, better nearby mandi |
-| 🌦️ **Weather & water** | 7-day forecast, rain vs normal, crop disease-risk alerts, FAO-56 irrigation calculation |
-| 🧾 **Crop-loss record** | Photo, GPS and PDF for PMFBY insurance claims |
-| 🛡️ **CIB&RC Compliance** | 46 banned pesticides blocked automatically |
-| 🌍 **11 languages** | Hindi, Marathi, Chhattisgarhi, Bengali, Odia, Punjabi, Gujarati, Kannada, Telugu, Tamil, English |
-| 📶 **Offline Ready** | Diagnosis runs on the local model; prices and weather are cached |
-| 📚 **ICAR Knowledge Base** | RAG-powered disease advisories from ChromaDB |
-| 🧪 **Fertilizer Calculator** | ICAR NPK recommendations with cost estimate |
-| 📞 **Helpline & KVK Finder** | Emergency contacts + nearest advisory center |
-| 📅 **Crop Calendar** | Seasonal disease warnings and sowing schedules |
-| 🎙️ **Voice Output** | Text-to-speech in farmer's language |
-| 📄 **PDF Reports** | Professional advisory reports for record |
-
-## 🌾 Crops Supported
-
-**Tier 1 (bundled ViT model — 54 classes):** see `models/checkpoints/vit_crop_disease/label_map.json`
-
-**Tier 2 (OpenAI Vision, needs a key):** other crops — pulses, groundnut, mustard, mango, banana, etc.
-
-**Voice, prices and weather:** rice, wheat, maize, tomato, potato, onion, cotton, soybean, groundnut, ragi, sugarcane
-
-## 🏗️ Architecture
-
-```
-5-Agent LangGraph Pipeline:
-┌─────────────┐   ┌─────────────┐   ┌──────────────┐   ┌────────────┐   ┌────────────┐
-│ Orchestrator │──▶│   Vision    │──▶│  Knowledge   │──▶│ Compliance │──▶│   Output   │
-│  (Router)    │   │ (ViT model  │   │ (Weather+RAG)│   │ (CIB&RC)   │   │ (Format)   │
-└─────────────┘   │ + OpenAI)    │   └──────────────┘   └────────────┘   └────────────┘
-                  └─────────────┘
-```
-
-## 📂 Project Structure
-
-```
-Fasal Clinic-Agentic-ET2026/
-├── agents/                    # 5 LangGraph agents
-│   ├── orchestrator_agent.py  # Request router + language detection
-│   ├── vision_agent.py        # Two-tier disease detection
-│   ├── knowledge_agent.py     # Weather + market + RAG
-│   ├── compliance_agent.py    # CIB&RC pesticide guardrails
-│   └── output_agent.py        # Response formatting + voice
-├── compliance/                # Regulatory databases
-│   ├── banned_pesticides.json # 46 banned chemicals
-│   ├── mrl_limits.json        # FSSAI limits
-│   └── safe_alternatives.json # ICAR-approved bio-control
-├── knowledge_base/            # RAG knowledge
-│   ├── crop_diseases.json     # ICAR disease advisories
-│   └── build_knowledge_db.py  # ChromaDB builder
-├── models/
-│   └── train_model.py         # EfficientNet-B4 training pipeline
-├── data/
-│   └── prepare_dataset.py     # Dataset unification script
-├── utils/                     # Utility modules
-│   ├── genai_handler.py       # LLM integration (NVIDIA → OpenAI → Ollama)
-│   ├── image_validator.py     # Crop leaf validation
-│   ├── translator.py          # Multilingual translation
-│   ├── crop_calendar.py       # Seasonal advisory
-│   ├── fertilizer_calc.py     # NPK calculator
-│   └── helpline.py            # Emergency contacts
-├── ui/
-│   └── app.py                 # Gradio web interface
-├── tests/
-│   ├── test_all.py            # agents, compliance, utils
-│   └── test_voice.py          # voice intents and replies
-├── docs/                      # Documentation
-├── main.py                    # Application entry point
-├── requirements.txt           # Python dependencies
-└── .env.example               # Environment template
-```
-
-## ⚡ Quick Start without Docker
+## ⚡ Run without Docker
 
 ```bash
-# 1. Setup (Python 3.12, CPU-only PyTorch)
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements-local.txt
-
-# 2. Optional: keys
-cp .env.example .env    # add OPENAI_API_KEY for AI answers and server voice transcription
-
-# 3. Run
+cp .env.example .env    # optional: OPENAI_API_KEY
 python -m uvicorn web.server:create_app --factory --port 8000
-# Open http://localhost:8000
 ```
 
-## 🖥️ New web interface
-
-`python main.py` now serves a new interface at http://localhost:7860. The original Gradio app is still available at
-`/classic/`, or run it alone with `python main.py --classic`.
-
-- **Live farm figure:** an isometric model farm where a drone carries your request through the five agents as they run:
-  the irrigation gates (routing), the paddy field (vision), the weather mast, KVK office and mandi (knowledge), the
-  checkpost (banned-pesticide check) and the village loudspeaker (your advice).
-- **11 languages**, including **Chhattisgarhi (छत्तीसगढ़ी)**. Chhattisgarhi uses a Hindi voice for audio.
-- **Backend:** FastAPI in `web/server.py`. `POST /api/diagnose` streams each agent's progress as NDJSON. See
-  `web/API.md`.
-- **Frontend:** React + Tailwind in `web/frontend/`, bundled into one file at `web/static/index.html`. To rebuild it
-  (Git Bash, from `web/frontend`):
-
-  ```bash
-  pnpm install
-  pnpm exec parcel build index.html --dist-dir dist --no-source-maps
-  pnpm exec html-inline dist/index.html > bundle.html && cp bundle.html ../static/index.html
-  ```
-
-  For a live preview, run `pnpm dev` (it proxies `/api` to port 7860) and open `/?mock=1` to work without the backend.
-  To review the farm figure on its own, run `node scripts/farm-page.mjs` (it writes `figure-check/farm.html`) or open
-  `/figure-test.html` on the dev server to play scripted runs.
-
-## 🏋️ Training
+**Frontend** (React + Tailwind in `web/frontend/`, bundled into `web/static/index.html`):
 
 ```bash
-# Download datasets to data/raw/ then:
-python data/prepare_dataset.py
-python models/train_model.py --data_dir data/unified --epochs 50 --batch_size 32
+cd web/frontend && pnpm install
+pnpm exec parcel build index.html --dist-dir dist --no-source-maps
+pnpm exec html-inline dist/index.html > bundle.html && cp bundle.html ../static/index.html
 ```
 
-## 🧪 Tests
+**Deploy** (Google Cloud Run, as the live site runs):
 
 ```bash
-python -m pytest tests -v  # 229 passed, 5 skipped (the skipped ones need a trained EfficientNet checkpoint)
+gcloud run deploy fasal-clinic --source . --region asia-south1 --port 8000 \
+  --memory 4Gi --cpu 2 --cpu-boost --min-instances 1 --max-instances 2 --allow-unauthenticated
 ```
 
-## 🛡️ Compliance
+## 🧪 Tests and evals
 
-All recommendations pass through a **deterministic** (non-LLM) compliance engine:
-- 46 banned pesticides from CIB&RC are blocked
-- FSSAI MRL limits enforced
-- Safe ICAR-approved alternatives suggested
-- Full audit trail for every check
+```bash
+python -m pytest tests -q              # 279 passed, 5 skipped
+python scripts/eval_languages.py       # the 42-question language eval (docs/EVAL.md); needs the server running
+python scripts/eval_vit_outside.py     # the raw leaf model on outside photos (docs/MODEL.md)
+```
 
-## 👥 Team
+## 📂 Project layout
 
-**Build for Bharat (Scaler) 2026** — Fasal Clinic Team
+```
+agents/            vision (ViT + second opinion), knowledge, compliance (banned list), orchestrator, output
+utils/             voice_intent, voice_replies, market_data, live_prices, crop_loss, water, pdf_audit, i18n
+web/server.py      FastAPI: /api/voice, /api/diagnose (NDJSON), /api/fallbacks, WhatsApp webhook
+web/frontend/      React app: Ask (voice), Crop check, Weather & water, Sell or wait, Crop loss, Leaf reports, Why
+models/checkpoints/vit_crop_disease/   the fine-tuned ViT (54 classes)
+compliance/        banned pesticides (CIB&RC), MRL limits, safe alternatives
+docs/              architecture PDF, EVAL, FALLBACKS, MODEL, VOICE_API, MARKET_AND_LOSS, WEATHER_AND_WATER
+tests/             279 tests: voice, market, live prices, crop loss, weather, web, WhatsApp, compliance
+```
 
 ---
 
-*Helpline: Kisan Call Center 1800-180-1551 (Free, 24x7)*
+*Kisan Call Centre: 1800-180-1551 (free, 6 AM–10 PM) · Tele-MANAS: 14416 (free, 24x7) · PMFBY crop-loss line: 14447*

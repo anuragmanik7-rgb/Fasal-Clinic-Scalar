@@ -311,7 +311,7 @@ def generate_audit_pdf(
         styles["Disclaimer"]
     ))
     story.append(Paragraph(
-        f"Report ID: AGRI-{timestamp} | ET AI Hackathon 2026",
+        f"Report ID: AGRI-{timestamp} | Fasal Clinic",
         styles["Footer"]
     ))
 

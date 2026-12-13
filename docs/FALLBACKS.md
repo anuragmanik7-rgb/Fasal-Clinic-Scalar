@@ -10,7 +10,7 @@ told which link answered. You can see the live state at `GET /api/fallbacks`.
 | Understanding | LLM returns JSON (intent, crop, place, offer, distress), validated against our own lists | Keyword rules in 11 languages | "Here's what I can help with" plus an example |
 | Safety | Distress phrases (rules) **or** the LLM flag, then a fixed helpline script (no LLM) | Banned-pesticide filter on every answer | Pesticide dose guardrail |
 | Wording | LLM rewords a fact sheet; rejected if it adds a number or a banned chemical | Fixed templates (en, hi, mr, hne) + translation | English template |
-| Mandi prices | Live AGMARKNET via data.gov.in (today) | Last saved live prices (any age), then the all-India live price | CEDA history + bundled snapshot, then MSP + Kisan Call Centre |
+| Mandi prices | Live AGMARKNET via data.gov.in (today) | Nearby mandis, then the state average, then the all-India average | MSP + Kisan Call Centre |
 | Weather | Open-Meteo forecast (1 h cache) | Last saved forecast | "Not available right now" + helpline |
 | Place | District picked or spoken | Village lookup (Open-Meteo geocoder, 10 states): "Abhanpur" → Raipur | Ask for the district once |
 | Leaf check | AI photo check (`gpt-4o-mini` vision, low detail, ~1.5 s): is it a plant, and which crop | Colour and skin-tone rules | Let the disease model decide |

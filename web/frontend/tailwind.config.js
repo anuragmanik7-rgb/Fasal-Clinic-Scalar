@@ -5,7 +5,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // AgriBloom crop palette (values live in src/index.css)
+        // Fasal Clinic crop palette (values live in src/index.css)
         paper: "hsl(var(--paper) / <alpha-value>)",
         ink: {
           DEFAULT: "hsl(var(--ink) / <alpha-value>)",

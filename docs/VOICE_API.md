@@ -1,4 +1,4 @@
-# Voice-first API contract (Scaler "Build for Bharat" Round 2)
+# Voice-first API contract
 
 The farmer's main way in is speaking. One tap on the mic, speak in their language, hear the answer back.
 Every existing feature stays (photo check, weather & water, sell-or-wait, crop-loss record, helpline, follow-up);

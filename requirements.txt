@@ -1,7 +1,6 @@
 # ==============================================================================
-# AgriBloom Agentic - Production Dependencies
-# ET AI Hackathon 2026 - Problem Statement 5: Agricultural Advisory Agents
-# Optimized for NVIDIA RTX 4060 GPU (CUDA 12.x)
+# Fasal Clinic - full dependencies (GPU build)
+# For the CPU-only build used by Docker and Cloud Run, see requirements-local.txt
 # ==============================================================================
 
 # --- Core Agent Framework ---

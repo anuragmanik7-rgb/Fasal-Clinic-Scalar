@@ -1,6 +1,6 @@
-# AgriBloom web API
+# Fasal Clinic web API
 
-The backend is `web/server.py` (FastAPI). Start it with `python main.py` from the project root. It serves on `http://127.0.0.1:$PORT/`, where `PORT` defaults to 7860. `python main.py --classic` runs only the old Gradio UI.
+The backend is `web/server.py` (FastAPI). Start it with `python main.py` from the project root. It serves on `http://127.0.0.1:$PORT/`, where `PORT` defaults to 8000. `python main.py --classic` runs only the old Gradio UI.
 
 | Path | What |
 |---|---|

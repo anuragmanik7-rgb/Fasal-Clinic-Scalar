@@ -1,4 +1,4 @@
-# AgriBloom web UI: design plan
+# Fasal Clinic web UI: design plan
 
 ## Subject, audience, job
 A crop doctor for Indian smallholder farmers. They use phones outdoors and read in one of 11 languages, several scripts.

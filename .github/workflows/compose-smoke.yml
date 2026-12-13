@@ -1,4 +1,4 @@
-# Does what a judge does: clone, `docker compose up`, open http://localhost:8000. No secrets, no .env.
+# Fresh-clone check: clone, `docker compose up`, open http://localhost:8000. No secrets, no .env.
 name: docker compose smoke test
 
 on:

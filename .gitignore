@@ -74,3 +74,7 @@ models/audit_*.pdf
 models/latest_response.mp3
 data/weather/cache/
 data/geo_cache.json
+
+# Runtime cache (created on first run)
+models/offline_cache.json
+agribloom.log

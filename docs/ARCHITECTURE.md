@@ -1,4 +1,7 @@
-# AgriBloom Agentic - System Architecture
+# Fasal Clinic: crop-photo pipeline (agents)
+
+> For the full current architecture (voice, WhatsApp, prices, weather, fallbacks) see
+> [Fasal_Architecture_and_Depth.pdf](Fasal_Architecture_and_Depth.pdf) and [FALLBACKS.md](FALLBACKS.md).
 
 ## Multi-Agent Architecture Diagram
 
@@ -46,9 +49,9 @@
 │  Output: Compliance status + required disclaimers                           │
 │                                                                              │
 │  Tools:                                                                      │
-│  - compliance_rules.json (30+ banned substances)                            │
+│  - banned_pesticides.json (46 banned substances)                            │
 │  - MRL database                                                              │
-│  - Disclaimer templates (10 languages)                                      │
+│  - Disclaimer templates (11 languages)                                      │
 │                                                                              │
 │  Error Handling:                                                             │
 │  - Unknown substance → allow with warning                                   │

@@ -2,7 +2,7 @@
 Fasal Clinic web backend: JSON + NDJSON streaming API for the custom frontend,
 with the classic Gradio UI mounted at /classic.
 
-Started by `python main.py` (uvicorn on 127.0.0.1:$PORT, default 7860).
+Started by `python main.py` (uvicorn on 127.0.0.1:$PORT, default 8000).
 Standalone: `uvicorn --factory web.server:create_app` from the project root.
 See web/API.md for the endpoint contract.
 

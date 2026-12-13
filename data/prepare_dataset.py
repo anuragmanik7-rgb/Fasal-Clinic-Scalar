@@ -336,7 +336,7 @@ def verify_dataset():
 def main():
     """Run full dataset preparation pipeline."""
     logger.info("=" * 70)
-    logger.info("🌾 AgriBloom — Dataset Preparation for Indian Crops")
+    logger.info("🌾 Fasal Clinic — Dataset Preparation for Indian Crops")
     logger.info("=" * 70)
 
     UNIFIED_DIR.mkdir(parents=True, exist_ok=True)

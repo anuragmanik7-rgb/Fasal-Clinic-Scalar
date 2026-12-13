@@ -554,8 +554,8 @@ def build_app(run_pipeline: Callable[..., dict[str, Any]]) -> gr.Blocks:
         # ── Footer ───────────────────────────────────────────────────────
         gr.HTML("""
         <div class="footer">
-            <b>🌾 Fasal Clinic</b> — ET AI Hackathon 2026 |
-            92-Class Disease AI • CIB&RC Compliance • 10 Languages • Offline Ready |
+            <b>🌾 Fasal Clinic</b> |
+            Crop-disease AI • CIB&RC Compliance • 11 Languages • Offline Ready |
             Helpline: 1800-180-1551
         </div>
         """)

@@ -352,7 +352,7 @@ def main(argv: list[str] | None = None) -> None:
 
     from web.server import create_app
 
-    port = int(os.getenv("PORT", "7860"))
+    port = int(os.getenv("PORT", "8000"))
     app = create_app(stream_fn=stream_pipeline, run_fn=run_pipeline)
     logger.info(f"Serving Fasal Clinic on http://127.0.0.1:{port}/  (classic UI: /classic/)")
     uvicorn.run(app, host="127.0.0.1", port=port)
