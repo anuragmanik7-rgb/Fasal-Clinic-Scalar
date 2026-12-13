@@ -19,19 +19,6 @@ import { DistressOverlay } from "./DistressOverlay";
 /** Crops offered as chips when a reply needs one. */
 const VOICE_CROPS = ["rice", "wheat", "maize", "cotton", "soybean", "tomato", "potato", "onion"] as const;
 /** Said after a leaf or crop question: the photo is taken on the Crop check page. */
-const TO_CHECK: Record<string, string> = {
-  en: "Please upload a photo of the leaf. I am taking you to Crop check now.",
-  hi: "कृपया पत्ती की फोटो अपलोड कीजिए। मैं आपको अभी फसल जाँच पर ले जा रहा हूँ।",
-  hne: "पत्ता के फोटो अपलोड करव। मंय तुमन ल अभी फसल जाँच म ले जावत हंव।",
-  mr: "कृपया पानाचा फोटो अपलोड करा. मी तुम्हाला आता पीक तपासणीवर नेत आहे.",
-  bn: "পাতার একটি ছবি আপলোড করুন। আমি আপনাকে এখন ফসল পরীক্ষায় নিয়ে যাচ্ছি।",
-  or: "ଦୟାକରି ପତ୍ରର ଫଟୋ ଅପଲୋଡ୍ କରନ୍ତୁ। ମୁଁ ଆପଣଙ୍କୁ ଏବେ ଫସଲ ଯାଞ୍ଚକୁ ନେଉଛି।",
-  pa: "ਕਿਰਪਾ ਕਰਕੇ ਪੱਤੇ ਦੀ ਫੋਟੋ ਅਪਲੋਡ ਕਰੋ। ਮੈਂ ਤੁਹਾਨੂੰ ਹੁਣ ਫ਼ਸਲ ਜਾਂਚ ’ਤੇ ਲੈ ਜਾ ਰਿਹਾ ਹਾਂ।",
-  gu: "કૃપા કરી પાનનો ફોટો અપલોડ કરો. હું તમને હવે પાક તપાસ પર લઈ જાઉં છું.",
-  kn: "ದಯವಿಟ್ಟು ಎಲೆಯ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ನಾನು ನಿಮ್ಮನ್ನು ಈಗ ಬೆಳೆ ಪರೀಕ್ಷೆಗೆ ಕರೆದೊಯ್ಯುತ್ತಿದ್ದೇನೆ.",
-  te: "దయచేసి ఆకు ఫోటో అప్‌లోడ్ చేయండి. నేను మిమ్మల్ని ఇప్పుడు పంట పరీక్షకు తీసుకెళ్తున్నాను.",
-  ta: "இலையின் புகைப்படத்தை பதிவேற்றுங்கள். உங்களை இப்போது பயிர் பரிசோதனைக்கு அழைத்துச் செல்கிறேன்.",
-};
 
 const EXAMPLES = ["market", "rain", "water", "yellow", "photo", "help"] as const;
 const GOTO_LABEL: Record<string, string> = {
@@ -178,14 +165,9 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
         if (m.card?.type === "distress") return; // the call screen takes over
         const isLast = msgsRef.current.at(-1)?.id === m.id;
         if (!isLast || !activeRef.current) return;
-        if (m.need === "photo" && m.intent !== "loss") {
-          window.setTimeout(() => {
-            if (msgsRef.current.at(-1)?.id === m.id && location.hash.startsWith("#/ask")) location.hash = "#/check";
-          }, 900);
-          return;
-        }
+        if (m.need === "photo") return; // the photo button is right here in Ask
         // hands-free: listen again after every answer; otherwise only when the reply asked for a crop or a place
-        if ((handsFreeRef.current && m.need !== "photo") || m.need === "crop" || m.need === "place") listenAgain.current();
+        if (handsFreeRef.current || m.need === "crop" || m.need === "place") listenAgain.current();
       };
       const done = () => finish(true);
       const fallback = () => {
@@ -278,17 +260,8 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
       openDistress(msg, msg.card.data);
       return;
     }
-    if (msg.need === "photo" && msg.intent !== "loss") msg = { ...msg, text: `${msg.text}\n\n${TO_CHECK[lang] || TO_CHECK.en}` };
     setMsgs((ms) => ms.map((m) => (m.id === aid ? msg : m)));
     play(msg);
-    if (msg.need === "photo" && msg.intent !== "loss") {
-      // leaf or crop question: give the reply time to be heard, then open Crop check for the photo
-      const id = msg.id;
-      const wait = Math.min(14000, Math.max(5000, msg.text.length * 55));
-      window.setTimeout(() => {
-        if (msgsRef.current.at(-1)?.id === id && location.hash.startsWith("#/ask")) location.hash = "#/check";
-      }, wait);
-    }
     if (msg.need === "photo" && msg.intent === "loss") fileRef.current?.click(); // opens only while the tap still counts; the button stays
   };
 
@@ -1000,7 +973,7 @@ function AssistantBubble(props: {
         <p className="mt-2 text-[15px] leading-snug text-ink-soft">{t("leaf_crops")}</p>
       )}
 
-      {m.goto && !cardIsGoto && GOTO_LABEL[m.goto] && (
+      {m.goto && m.goto !== "check" && !cardIsGoto && GOTO_LABEL[m.goto] && (
         <button type="button" className="btn btn-line mt-3 w-full justify-between text-left sm:w-auto" onClick={() => props.onGo(m.goto as Section)}>
           <span>{t(GOTO_LABEL[m.goto])}</span>
           <RowArrow />
