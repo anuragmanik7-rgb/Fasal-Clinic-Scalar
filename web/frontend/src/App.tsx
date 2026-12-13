@@ -10,10 +10,14 @@ import { Header } from "@/components/Header";
 import { AskSection, type AskSeed, type CheckState } from "@/components/Ask";
 import { SpeakBar } from "@/components/SpeakBar";
 import { VoiceStart } from "@/components/VoiceStart";
+import { Intro, TOUR, TourCard } from "@/components/Intro";
+import { WhySection } from "@/components/Why";
 import { PhotoWell, type PhotoWellHandle } from "@/components/PhotoWell";
 import { DescribeField, LossLocationField, OfflineField, PlaceField, QuickChips, SubmitButton } from "@/components/AdviceForm";
 import { StageLegend } from "@/components/StageLegend";
 import { ResultSlip } from "@/components/ResultSlip";
+import { LeafReport } from "@/components/LeafReport";
+import { SamplesSection } from "@/components/Samples";
 import { MarketSection, type MarketPick } from "@/components/SellOrWait";
 import { LossSection } from "@/components/LossRecord";
 import { HelpSection } from "@/components/BelowFold";
@@ -175,6 +179,8 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     market: useRef<HTMLHeadingElement>(null),
     loss: useRef<HTMLHeadingElement>(null),
     help: useRef<HTMLHeadingElement>(null),
+    why: useRef<HTMLHeadingElement>(null),
+    samples: useRef<HTMLHeadingElement>(null),
   };
 
   /* ── crop-loss records from this session, newest first ─────────────── */
@@ -597,13 +603,29 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     go("ask");
     if (speak) setAskSeed({ n: Date.now(), welcome: true });
   }, []);
+  // first visit ever, landing on Ask: a short intro first, then the main menu or a guided tour
+  const [intro, setIntro] = useState(() => params.get("intro") === "1" || (autoListen && !recall("fc_intro_seen") && (!location.hash || location.hash.startsWith("#/ask"))));
+  const [tour, setTour] = useState<number | null>(null);
+  const endIntro = () => {
+    setIntro(false);
+    store("fc_intro_seen", "1");
+  };
+  const tourStep = (n: number) => {
+    setTour(n);
+    go(TOUR[n]);
+    window.scrollTo(0, 0);
+  };
+  const endTour = () => {
+    setTour(null);
+    closeWelcome(true); // back to Ask: speak the welcome and listen
+  };
   useEffect(() => {
-    if (autoListen) closeWelcome(true);
+    if (autoListen && !intro) closeWelcome(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, []);
   // every tab except Ask opens listening; what the farmer says is answered on the Ask screen
   const speakBar = (id: string) => (
-    <SpeakBar key={id} idPrefix={id} onAsk={(text, spoken) => speakFirst({ text, heardLang: spoken?.heardLang, voice: !!spoken })} />
+    <SpeakBar key={id} idPrefix={id} quiet={tour != null} onAsk={(text, spoken) => speakFirst({ text, heardLang: spoken?.heardLang, voice: !!spoken })} />
   );
 
   const takePhoto = () => {
@@ -627,12 +649,25 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
 
   return (
     <div className="min-h-dvh" style={{ paddingBottom: barH }}>
+      {intro && (
+        <Intro
+          onSkip={() => {
+            endIntro();
+            closeWelcome(true);
+          }}
+          onTour={() => {
+            endIntro();
+            tourStep(0);
+          }}
+        />
+      )}
+      {tour != null && <TourCard step={tour} bottom={barH} onStep={tourStep} onDone={endTour} />}
       {welcome && <VoiceStart onStart={() => closeWelcome(true)} onType={() => closeWelcome(false)} onLang={onLang} />}
       <Header theme={theme} onTheme={onTheme} onLang={onLang} nav={<TabStrip {...nav} />} />
 
       <main className="mx-auto w-full max-w-page px-4 md:px-6">
         {/* Voice first on every tab: it opens listening, with typing underneath as the fallback. */}
-        {section !== "ask" && speakBar(section)}
+        {section !== "ask" && section !== "why" && section !== "samples" && speakBar(section)}
 
         {/* Ask stays mounted too: the conversation, and a reply still speaking, survive a tab change. */}
         <div hidden={section !== "ask"}>
@@ -700,6 +735,11 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
           {showSlip && (
             <div className="mt-12">
               <ResultSlip ref={slipRef} result={result.data} at={result.at} onNew={reset} onRetake={retake} />
+              {result.data.has_image && result.data.diagnosis && !result.data.diagnosis.invalid_image && (
+                <div className="mt-6">
+                  <LeafReport result={result.data} image={preview} at={result.at} />
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -718,6 +758,8 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
           <MarketSection pick={marketPick ?? marketDefault} onPick={setMarketPick} seed={advice} offline={offline} headingRef={headings.market} />
         )}
         {section === "loss" && <LossSection records={records} lang={lang} onTakePhoto={takePhoto} headingRef={headings.loss} />}
+        {section === "why" && <WhySection headingRef={headings.why} onTour={() => tourStep(0)} />}
+        {section === "samples" && <SamplesSection headingRef={headings.samples} />}
         {section === "help" && <HelpSection stateName={place.state} district={place.district} headingRef={headings.help} />}
       </main>
 

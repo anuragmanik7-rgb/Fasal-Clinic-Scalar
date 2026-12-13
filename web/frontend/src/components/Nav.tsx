@@ -1,5 +1,5 @@
 // Section tabs: a strip under the masthead from 768px up, a bottom bar on phones. Plain hash links.
-import { ClipboardCheck, CloudSunRain, Leaf, LifeBuoy, Mic, Scale, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, FileText, CloudSunRain, Leaf, LifeBuoy, Mic, Scale, Sparkles, type LucideIcon } from "lucide-react";
 import { hrefFor, type Section } from "@/lib/route";
 import { useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,8 @@ const ITEMS: { s: Section; key: string; Icon: LucideIcon }[] = [
   { s: "market", key: "market_title", Icon: Scale },
   { s: "loss", key: "nav_loss", Icon: ClipboardCheck },
   { s: "help", key: "nav_help", Icon: LifeBuoy },
+  { s: "why", key: "nav_why", Icon: Sparkles },
+  { s: "samples", key: "nav_samples", Icon: FileText },
 ];
 
 export interface NavState {
@@ -78,7 +80,7 @@ export function TabBar({ section, running, lossNew, wxHigh }: NavState) {
   return (
     <nav className="border-t border-rule bg-card/95 pb-safe backdrop-blur-sm md:hidden">
       {/* auto tracks: a long label (Kannada "sell or wait") takes the room a short one ("help") does not need */}
-      <ul className="grid grid-cols-[repeat(6,auto)] justify-stretch">
+      <ul className="grid grid-cols-[repeat(8,auto)] justify-stretch">
         {ITEMS.map(({ s, key, Icon }) => {
           const on = s === section;
           return (

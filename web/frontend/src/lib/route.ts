@@ -2,7 +2,7 @@
 // Each tab is a plain link, so back, forward and shared links all work.
 import { useEffect, useState } from "react";
 
-export const SECTIONS = ["ask", "check", "weather", "market", "loss", "help"] as const;
+export const SECTIONS = ["ask", "check", "weather", "market", "loss", "help", "why", "samples"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export function sectionFromHash(hash: string): Section {

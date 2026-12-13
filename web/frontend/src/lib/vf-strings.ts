@@ -4,6 +4,45 @@
 type Table = Record<string, string>;
 
 const en: Table = {
+  nav_why: "Why Fasal Clinic",
+  nav_samples: "Leaf reports",
+  tour_why_t: "Why Fasal Clinic",
+  tour_why_b: "The full story: how it works, how it keeps answering when something fails, who it is for, how it compares and what comes next. Tap any card for the details.",
+  ak_kicker: "Fasal Clinic · free farm help, by voice",
+  ak_title: "Low price? Sick crop? Hail damage? Just say it.",
+  ak_lead: "Fasal Clinic answers out loud in your language in about 5 seconds: is the trader's price fair, which spray is safe, how to claim insurance.",
+  ak_why: "Solve every farm problem without stopping your work. Just speak, and the answer reaches you right there in the field. Not a single word to write.",
+  ak_more: "Or pick a question below ↓",
+  intro_kicker: "Welcome to Fasal Clinic",
+  intro_what_t: "What it is",
+  intro_what: "Fasal Clinic is a free voice assistant for India's small farmers. Speak a problem in your own language, on this website or on WhatsApp, and hear the answer in about 5 seconds: whether the trader's price is fair, what is wrong with a leaf and which spray is safe, the weather, and how to file a crop-insurance claim in time.",
+  intro_why_t: "Why voice first",
+  intro_why: "Farmers work with muddy hands, out in the field. Typing in Kannada or Marathi on a phone is slow. Speaking is how farmers already ask for help, on the phone and on WhatsApp, so Fasal Clinic listens first and answers out loud.",
+  intro_feat_t: "Key features",
+  intro_f1: "Opens listening: no buttons, no typing",
+  intro_f2: "Replies in the language you speak (7 languages)",
+  intro_f3: "Fair-price check against MSP and nearby mandis",
+  intro_f4: "Leaf photo checked by two AIs that must agree",
+  intro_f5: "72-hour crop-insurance claim, ready to send",
+  intro_f6: "Works on WhatsApp too, no app to install",
+  intro_skip: "Skip to the main menu",
+  intro_tour: "Take the guided tour",
+  tour_next: "Next",
+  tour_back: "Back",
+  tour_done: "Start speaking",
+  tour_close: "Close the tour",
+  tour_ask_t: "Ask",
+  tour_ask_b: "The page opens listening. Just speak about your crop, price, rain or insurance, and hear the answer in your language. Typing is at the bottom if you need it.",
+  tour_check_t: "Check crop",
+  tour_check_b: "Take a photo of a sick leaf. Our own model and a second AI both look at it, then you hear the problem and the safe label dose to spray.",
+  tour_weather_t: "Weather & water",
+  tour_weather_b: "Rain and storm alerts for your district, and when to water or hold off spraying.",
+  tour_market_t: "Sell or wait",
+  tour_market_b: "Today's mandi price against MSP, whether the trader's offer is fair, and which nearby mandi pays more.",
+  tour_loss_t: "Crop loss",
+  tour_loss_b: "Hail or flood? Record the loss with photos and location, get a ready claim message, and call 14447 within 72 hours.",
+  tour_help_t: "Help",
+  tour_help_b: "Kisan Call Centre, crop insurance and other helplines with one tap to call, plus what to watch for this season.",
   leaf_crops: "Leaf check works for: tomato, potato, maize, wheat, sugarcane, ragi, capsicum, grape and apple. More crops coming soon.",
   int_title: "Your claim message, ready",
   int_hint: "Read this out on the 14447 call, or send it to your bank, insurer or agriculture officer. Fill the blank lines.",
@@ -54,6 +93,45 @@ const en: Table = {
 };
 
 const hi: Table = {
+  nav_why: "फसल क्लिनिक क्यों",
+  nav_samples: "पत्ती जाँच रिपोर्ट",
+  tour_why_t: "फसल क्लिनिक क्यों",
+  tour_why_b: "पूरी कहानी: यह कैसे काम करता है, कुछ बंद हो तब भी जवाब कैसे देता है, यह किसके लिए है, दूसरों से कैसे अलग है और आगे क्या है। पूरी जानकारी के लिए किसी भी कार्ड पर टैप करें।",
+  ak_kicker: "फसल क्लिनिक · बोलकर मुफ़्त खेती सलाह",
+  ak_title: "दाम कम? फसल बीमार? ओलों से नुकसान? बस बोलिए।",
+  ak_lead: "फसल क्लिनिक आपकी भाषा में लगभग 5 सेकंड में बोलकर जवाब देता है: व्यापारी का दाम सही है या नहीं, कौन सी दवा सुरक्षित है, बीमा का दावा कैसे करें।",
+  ak_why: "खेती करते-करते ही हर परेशानी का हल पाइए। बस बोलिए, जवाब वहीं खेत में आप तक पहुँचेगा। एक शब्द भी लिखना नहीं।",
+  ak_more: "या नीचे कोई सवाल चुनिए ↓",
+  intro_kicker: "फसल क्लिनिक में आपका स्वागत है",
+  intro_what_t: "यह क्या है",
+  intro_what: "फसल क्लिनिक भारत के छोटे किसानों के लिए मुफ़्त आवाज़ सहायक है। अपनी भाषा में अपनी परेशानी बोलिए, इस वेबसाइट पर या WhatsApp पर, और लगभग 5 सेकंड में जवाब सुनिए: व्यापारी का दाम सही है या नहीं, पत्ते में क्या रोग है और कौन सी दवा सुरक्षित है, मौसम, और फसल बीमा का दावा समय पर कैसे करें।",
+  intro_why_t: "आवाज़ ही क्यों",
+  intro_why: "किसान के हाथ मिट्टी में होते हैं, और वे खेत में काम कर रहे होते हैं। फ़ोन पर कन्नड़ या मराठी में टाइप करना धीमा है। किसान पहले से फ़ोन और WhatsApp पर बोलकर मदद माँगते हैं, इसलिए फसल क्लिनिक पहले सुनता है और बोलकर जवाब देता है।",
+  intro_feat_t: "मुख्य सुविधाएँ",
+  intro_f1: "खुलते ही सुनता है: न बटन, न टाइपिंग",
+  intro_f2: "जिस भाषा में बोलें, उसी में जवाब (7 भाषाएँ)",
+  intro_f3: "MSP और पास की मंडियों से दाम की जाँच",
+  intro_f4: "पत्ते की फ़ोटो दो AI जाँचते हैं, दोनों सहमत हों तभी",
+  intro_f5: "72 घंटे में फसल बीमा दावा, भेजने के लिए तैयार",
+  intro_f6: "WhatsApp पर भी, कोई ऐप नहीं",
+  intro_skip: "सीधे मुख्य मेनू पर जाएँ",
+  intro_tour: "पूरा परिचय देखें",
+  tour_next: "आगे",
+  tour_back: "पीछे",
+  tour_done: "बोलना शुरू करें",
+  tour_close: "परिचय बंद करें",
+  tour_ask_t: "बोलें",
+  tour_ask_b: "पेज खुलते ही सुनता है। अपनी फसल, दाम, बारिश या बीमा के बारे में बस बोलिए और अपनी भाषा में जवाब सुनिए। ज़रूरत हो तो नीचे टाइप भी कर सकते हैं।",
+  tour_check_t: "फसल जाँच",
+  tour_check_b: "बीमार पत्ते की फ़ोटो लीजिए। हमारा अपना मॉडल और दूसरा AI दोनों देखते हैं, फिर आप रोग और लेबल के हिसाब से सुरक्षित दवा की मात्रा सुनते हैं।",
+  tour_weather_t: "मौसम और पानी",
+  tour_weather_b: "आपके ज़िले के लिए बारिश और तूफ़ान की चेतावनी, और कब पानी दें या छिड़काव रोकें।",
+  tour_market_t: "बेचें या रुकें",
+  tour_market_b: "आज का मंडी भाव MSP के मुकाबले, व्यापारी का दाम सही है या नहीं, और पास की कौन सी मंडी ज़्यादा देती है।",
+  tour_loss_t: "फसल नुकसान",
+  tour_loss_b: "ओले या बाढ़? फ़ोटो और जगह के साथ नुकसान दर्ज कीजिए, तैयार दावा संदेश पाइए, और 72 घंटे में 14447 पर कॉल कीजिए।",
+  tour_help_t: "मदद",
+  tour_help_b: "किसान कॉल सेंटर, फसल बीमा और दूसरी हेल्पलाइन, एक टैप में कॉल, और इस मौसम में किस बात का ध्यान रखें।",
   leaf_crops: "पत्ती जाँच इन फसलों के लिए: टमाटर, आलू, मक्का, गेहूं, गन्ना, रागी, शिमला मिर्च, अंगूर और सेब। और फसलें जल्द आ रही हैं।",
   int_title: "आपका दावा संदेश, तैयार",
   int_hint: "14447 पर कॉल में यह पढ़कर सुनाइए, या बैंक, बीमा कंपनी या कृषि अधिकारी को भेजिए। खाली लाइनें भर दीजिए।",
@@ -103,6 +181,13 @@ const hi: Table = {
 };
 
 const hne: Table = {
+  nav_why: "फसल क्लिनिक काबर",
+  nav_samples: "पत्ता जाँच रिपोर्ट",
+  ak_kicker: "फसल क्लिनिक · बोल के मुफत खेती सलाह",
+  ak_title: "दाम कम? फसल बीमार? ओला ले नुकसान? बस बोलव।",
+  ak_lead: "फसल क्लिनिक तुंहर भाखा म करीब 5 सेकंड म बोल के जवाब देथे: बेपारी के दाम सही हे के नहीं, कोन दवा सुरक्षित हे, बीमा के दावा कइसे करव।",
+  ak_why: "खेती करत-करत हर तकलीफ के हल पावव। बस बोलव, जवाब उहें खेत म तुंहर तीर पहुँचही। एको शब्द लिखे के नइ।",
+  ak_more: "या खाल्हे कोनो सवाल चुनव ↓",
   leaf_crops: "पाना जाँच ए फसल मन बर: टमाटर, आलू, मक्का, गहूं, कुसियार, रागी, शिमला मिरची, अंगूर अउ सेब। अउ फसल जल्दी आवत हे।",
   int_title: "तुंहर दावा संदेस, तियार",
   int_hint: "14447 म फोन करके एला पढ़के सुनावव, या बैंक, बीमा कंपनी या कृषि अधिकारी ल भेजव। खाली लाइन भर देवव।",
@@ -152,6 +237,13 @@ const hne: Table = {
 };
 
 const mr: Table = {
+  nav_why: "फसल क्लिनिक का",
+  nav_samples: "पान तपासणी अहवाल",
+  ak_kicker: "फसल क्लिनिक · बोलून मोफत शेती सल्ला",
+  ak_title: "भाव कमी? पीक आजारी? गारपिटीचे नुकसान? फक्त बोला.",
+  ak_lead: "फसल क्लिनिक तुमच्या भाषेत सुमारे 5 सेकंदात बोलून उत्तर देते: व्यापाऱ्याचा भाव योग्य आहे का, कोणते औषध सुरक्षित आहे, विम्याचा दावा कसा करायचा.",
+  ak_why: "शेती करता करताच प्रत्येक अडचणीवर उपाय मिळवा. फक्त बोला, उत्तर तिथेच शेतात तुमच्यापर्यंत येईल. एकही शब्द लिहायचा नाही.",
+  ak_more: "किंवा खालील प्रश्न निवडा ↓",
   leaf_crops: "पान तपासणी या पिकांसाठी: टोमॅटो, बटाटा, मका, गहू, ऊस, नाचणी, ढोबळी मिरची, द्राक्ष आणि सफरचंद. आणखी पिके लवकरच.",
   int_title: "तुमचा दावा संदेश, तयार",
   int_hint: "14447 वर कॉल करून हा वाचून दाखवा, किंवा बँक, विमा कंपनी किंवा कृषी अधिकाऱ्याला पाठवा. रिकाम्या ओळी भरा.",
@@ -201,6 +293,13 @@ const mr: Table = {
 };
 
 const bn: Table = {
+  nav_why: "কেন ফসল ক্লিনিক",
+  nav_samples: "পাতা পরীক্ষার রিপোর্ট",
+  ak_kicker: "ফসল ক্লিনিক · কথা বলে বিনামূল্যে চাষের পরামর্শ",
+  ak_title: "দাম কম? ফসলে রোগ? শিলাবৃষ্টিতে ক্ষতি? শুধু বলুন।",
+  ak_lead: "ফসল ক্লিনিক আপনার ভাষায় প্রায় ৫ সেকেন্ডে বলে উত্তর দেয়: ব্যবসায়ীর দাম ঠিক কি না, কোন ওষুধ নিরাপদ, বিমার দাবি কীভাবে করবেন।",
+  ak_why: "চাষ করতে করতেই প্রতিটি সমস্যার সমাধান পান। শুধু বলুন, উত্তর মাঠেই আপনার কাছে পৌঁছাবে। একটি শব্দও লিখতে হবে না।",
+  ak_more: "অথবা নিচের একটি প্রশ্ন বেছে নিন ↓",
   vs_more: "More Indian languages coming soon.",
   vs_tap: "শুরু করতে চাপুন",
   vs_sub: "নিজের ভাষায় বলুন। ফসল ক্লিনিক শুনবে আর বলে উত্তর দেবে।",
@@ -243,6 +342,13 @@ const bn: Table = {
 };
 
 const or: Table = {
+  nav_why: "କାହିଁକି ଫସଲ କ୍ଲିନିକ",
+  nav_samples: "ପତ୍ର ଯାଞ୍ଚ ରିପୋର୍ଟ",
+  ak_kicker: "ଫସଲ କ୍ଲିନିକ · କହି ମାଗଣା ଚାଷ ପରାମର୍ଶ",
+  ak_title: "ଦର କମ? ଫସଲରେ ରୋଗ? କୁଆପଥର କ୍ଷତି? କେବଳ କୁହନ୍ତୁ।",
+  ak_lead: "ଫସଲ କ୍ଲିନିକ ଆପଣଙ୍କ ଭାଷାରେ ପ୍ରାୟ 5 ସେକେଣ୍ଡରେ କହି ଉତ୍ତର ଦିଏ: ବେପାରୀଙ୍କ ଦର ଠିକ୍ କି ନାହିଁ, କେଉଁ ଔଷଧ ସୁରକ୍ଷିତ, ବୀମା ଦାବି କିପରି କରିବେ।",
+  ak_why: "ଚାଷ କରୁ କରୁ ପ୍ରତ୍ୟେକ ସମସ୍ୟାର ସମାଧାନ ପାଆନ୍ତୁ। କେବଳ କୁହନ୍ତୁ, ଉତ୍ତର ସେଇ ବିଲରେ ଆପଣଙ୍କ ପାଖରେ ପହଞ୍ଚିବ। ଗୋଟିଏ ବି ଶବ୍ଦ ଲେଖିବାକୁ ନାହିଁ।",
+  ak_more: "କିମ୍ବା ତଳେ ଗୋଟିଏ ପ୍ରଶ୍ନ ବାଛନ୍ତୁ ↓",
   vs_more: "More Indian languages coming soon.",
   vs_tap: "ଆରମ୍ଭ କରିବାକୁ ଦବାନ୍ତୁ",
   vs_sub: "ନିଜ ଭାଷାରେ କୁହନ୍ତୁ। ଫସଲ କ୍ଲିନିକ ଶୁଣିବ ଓ କହି ଉତ୍ତର ଦେବ।",
@@ -285,6 +391,13 @@ const or: Table = {
 };
 
 const pa: Table = {
+  nav_why: "ਫ਼ਸਲ ਕਲੀਨਿਕ ਕਿਉਂ",
+  nav_samples: "ਪੱਤਾ ਜਾਂਚ ਰਿਪੋਰਟ",
+  ak_kicker: "ਫ਼ਸਲ ਕਲੀਨਿਕ · ਬੋਲ ਕੇ ਮੁਫ਼ਤ ਖੇਤੀ ਸਲਾਹ",
+  ak_title: "ਭਾਅ ਘੱਟ? ਫ਼ਸਲ ਬਿਮਾਰ? ਗੜਿਆਂ ਦਾ ਨੁਕਸਾਨ? ਬੱਸ ਬੋਲੋ।",
+  ak_lead: "ਫ਼ਸਲ ਕਲੀਨਿਕ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਵਿੱਚ ਲਗਭਗ 5 ਸਕਿੰਟ ਵਿੱਚ ਬੋਲ ਕੇ ਜਵਾਬ ਦਿੰਦਾ ਹੈ: ਵਪਾਰੀ ਦਾ ਭਾਅ ਠੀਕ ਹੈ ਜਾਂ ਨਹੀਂ, ਕਿਹੜੀ ਦਵਾਈ ਸੁਰੱਖਿਅਤ ਹੈ, ਬੀਮੇ ਦਾ ਦਾਅਵਾ ਕਿਵੇਂ ਕਰਨਾ ਹੈ।",
+  ak_why: "ਖੇਤੀ ਕਰਦੇ-ਕਰਦੇ ਹੀ ਹਰ ਮੁਸ਼ਕਲ ਦਾ ਹੱਲ ਪਾਓ। ਬੱਸ ਬੋਲੋ, ਜਵਾਬ ਉੱਥੇ ਖੇਤ ਵਿੱਚ ਹੀ ਤੁਹਾਡੇ ਤੱਕ ਪਹੁੰਚੇਗਾ। ਇੱਕ ਵੀ ਸ਼ਬਦ ਲਿਖਣਾ ਨਹੀਂ।",
+  ak_more: "ਜਾਂ ਹੇਠਾਂ ਕੋਈ ਸਵਾਲ ਚੁਣੋ ↓",
   vs_more: "More Indian languages coming soon.",
   vs_tap: "ਸ਼ੁਰੂ ਕਰਨ ਲਈ ਦਬਾਓ",
   vs_sub: "ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਬੋਲੋ। ਫ਼ਸਲ ਕਲੀਨਿਕ ਸੁਣੇਗਾ ਅਤੇ ਬੋਲ ਕੇ ਜਵਾਬ ਦੇਵੇਗਾ।",
@@ -327,6 +440,13 @@ const pa: Table = {
 };
 
 const gu: Table = {
+  nav_why: "ફસલ ક્લિનિક કેમ",
+  nav_samples: "પાન તપાસ રિપોર્ટ",
+  ak_kicker: "ફસલ ક્લિનિક · બોલીને મફત ખેતી સલાહ",
+  ak_title: "ભાવ ઓછો? પાક બીમાર? કરાથી નુકસાન? બસ બોલો.",
+  ak_lead: "ફસલ ક્લિનિક તમારી ભાષામાં લગભગ 5 સેકન્ડમાં બોલીને જવાબ આપે છે: વેપારીનો ભાવ યોગ્ય છે કે નહીં, કઈ દવા સલામત છે, વીમાનો દાવો કેવી રીતે કરવો.",
+  ak_why: "ખેતી કરતાં કરતાં જ દરેક મુશ્કેલીનો ઉકેલ મેળવો. બસ બોલો, જવાબ ત્યાં ખેતરમાં જ તમારા સુધી પહોંચશે. એક પણ શબ્દ લખવાનો નથી.",
+  ak_more: "અથવા નીચેથી કોઈ સવાલ પસંદ કરો ↓",
   vs_more: "More Indian languages coming soon.",
   vs_tap: "શરૂ કરવા દબાવો",
   vs_sub: "તમારી ભાષામાં બોલો. ફસલ ક્લિનિક સાંભળશે અને બોલીને જવાબ આપશે.",
@@ -369,6 +489,13 @@ const gu: Table = {
 };
 
 const kn: Table = {
+  nav_why: "ಫಸಲ್ ಕ್ಲಿನಿಕ್ ಏಕೆ",
+  nav_samples: "ಎಲೆ ಪರೀಕ್ಷಾ ವರದಿಗಳು",
+  ak_kicker: "ಫಸಲ್ ಕ್ಲಿನಿಕ್ · ಮಾತನಾಡಿ ಉಚಿತ ಕೃಷಿ ಸಲಹೆ",
+  ak_title: "ಬೆಲೆ ಕಡಿಮೆ? ಬೆಳೆಗೆ ರೋಗ? ಆಲಿಕಲ್ಲು ಹಾನಿ? ಸುಮ್ಮನೆ ಹೇಳಿ.",
+  ak_lead: "ಫಸಲ್ ಕ್ಲಿನಿಕ್ ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಸುಮಾರು 5 ಸೆಕೆಂಡುಗಳಲ್ಲಿ ಮಾತನಾಡಿ ಉತ್ತರಿಸುತ್ತದೆ: ವ್ಯಾಪಾರಿಯ ಬೆಲೆ ಸರಿಯೇ, ಯಾವ ಔಷಧಿ ಸುರಕ್ಷಿತ, ವಿಮೆ ಕ್ಲೈಮ್ ಹೇಗೆ ಮಾಡುವುದು.",
+  ak_why: "ಕೃಷಿ ಮಾಡುತ್ತಲೇ ಪ್ರತಿಯೊಂದು ಸಮಸ್ಯೆಗೆ ಪರಿಹಾರ ಪಡೆಯಿರಿ. ಸುಮ್ಮನೆ ಮಾತನಾಡಿ, ಉತ್ತರ ಅಲ್ಲೇ ಹೊಲದಲ್ಲಿ ನಿಮ್ಮನ್ನು ತಲುಪುತ್ತದೆ. ಒಂದು ಪದವನ್ನೂ ಬರೆಯಬೇಕಿಲ್ಲ.",
+  ak_more: "ಅಥವಾ ಕೆಳಗಿನ ಪ್ರಶ್ನೆಯನ್ನು ಆರಿಸಿ ↓",
   leaf_crops: "ಎಲೆ ಪರೀಕ್ಷೆ ಈ ಬೆಳೆಗಳಿಗೆ: ಟೊಮೆಟೊ, ಆಲೂಗಡ್ಡೆ, ಮೆಕ್ಕೆಜೋಳ, ಗೋಧಿ, ಕಬ್ಬು, ರಾಗಿ, ದಪ್ಪ ಮೆಣಸಿನಕಾಯಿ, ದ್ರಾಕ್ಷಿ ಮತ್ತು ಸೇಬು. ಇನ್ನಷ್ಟು ಬೆಳೆಗಳು ಶೀಘ್ರದಲ್ಲೇ.",
   int_title: "ನಿಮ್ಮ ಕ್ಲೈಮ್ ಸಂದೇಶ ಸಿದ್ಧ",
   int_hint: "14447 ಕರೆಯಲ್ಲಿ ಇದನ್ನು ಓದಿ, ಅಥವಾ ಬ್ಯಾಂಕ್, ವಿಮಾ ಕಂಪನಿ ಅಥವಾ ಕೃಷಿ ಅಧಿಕಾರಿಗೆ ಕಳುಹಿಸಿ. ಖಾಲಿ ಸಾಲುಗಳನ್ನು ತುಂಬಿ.",
@@ -418,6 +545,13 @@ const kn: Table = {
 };
 
 const te: Table = {
+  nav_why: "ఫసల్ క్లినిక్ ఎందుకు",
+  nav_samples: "ఆకు పరీక్ష నివేదికలు",
+  ak_kicker: "ఫసల్ క్లినిక్ · మాట్లాడి ఉచిత వ్యవసాయ సలహా",
+  ak_title: "ధర తక్కువా? పంటకు తెగులా? వడగళ్ల నష్టమా? చెప్పండి చాలు.",
+  ak_lead: "ఫసల్ క్లినిక్ మీ భాషలో సుమారు 5 సెకన్లలో మాట్లాడి జవాబిస్తుంది: వ్యాపారి ధర సరైనదా, ఏ మందు సురక్షితం, బీమా క్లెయిమ్ ఎలా చేయాలి.",
+  ak_why: "వ్యవసాయం చేస్తూనే ప్రతి సమస్యకు పరిష్కారం పొందండి. మాట్లాడండి చాలు, జవాబు అక్కడే పొలంలో మీకు చేరుతుంది. ఒక్క పదం కూడా రాయనక్కర్లేదు.",
+  ak_more: "లేదా కింద ఒక ప్రశ్న ఎంచుకోండి ↓",
   leaf_crops: "ఆకు పరీక్ష ఈ పంటలకు: టమాటా, బంగాళదుంప, మొక్కజొన్న, గోధుమ, చెరకు, రాగి, క్యాప్సికం, ద్రాక్ష మరియు ఆపిల్. మరిన్ని పంటలు త్వరలో.",
   int_title: "మీ క్లెయిమ్ సందేశం సిద్ధం",
   int_hint: "14447 కాల్\u200cలో దీన్ని చదవండి, లేదా బ్యాంక్, బీమా కంపెనీ లేదా వ్యవసాయ అధికారికి పంపండి. ఖాళీ లైన్లు నింపండి.",
@@ -467,6 +601,13 @@ const te: Table = {
 };
 
 const ta: Table = {
+  nav_why: "ஏன் ஃபசல் கிளினிக்",
+  nav_samples: "இலை பரிசோதனை அறிக்கைகள்",
+  ak_kicker: "ஃபசல் கிளினிக் · பேசி இலவச விவசாய ஆலோசனை",
+  ak_title: "விலை குறைவா? பயிருக்கு நோயா? ஆலங்கட்டி சேதமா? சொன்னால் போதும்.",
+  ak_lead: "ஃபசல் கிளினிக் உங்கள் மொழியில் சுமார் 5 வினாடிகளில் பேசி பதில் தரும்: வியாபாரியின் விலை சரியா, எந்த மருந்து பாதுகாப்பானது, காப்பீடு கோரிக்கை எப்படிச் செய்வது.",
+  ak_why: "விவசாயம் செய்துகொண்டே ஒவ்வொரு பிரச்சனைக்கும் தீர்வு பெறுங்கள். பேசினால் போதும், பதில் அங்கேயே வயலில் உங்களை வந்து சேரும். ஒரு சொல்லும் எழுத வேண்டாம்.",
+  ak_more: "அல்லது கீழே ஒரு கேள்வியைத் தேர்ந்தெடுங்கள் ↓",
   leaf_crops: "இலை சோதனை இந்தப் பயிர்களுக்கு: தக்காளி, உருளைக்கிழங்கு, மக்காச்சோளம், கோதுமை, கரும்பு, கேழ்வரகு, குடைமிளகாய், திராட்சை மற்றும் ஆப்பிள். மேலும் பயிர்கள் விரைவில்.",
   int_title: "உங்கள் கோரிக்கை செய்தி தயார்",
   int_hint: "14447 அழைப்பில் இதைப் படியுங்கள், அல்லது வங்கி, காப்பீட்டு நிறுவனம் அல்லது வேளாண் அலுவலருக்கு அனுப்புங்கள். காலி வரிகளை நிரப்புங்கள்.",

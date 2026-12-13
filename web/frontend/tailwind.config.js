@@ -19,6 +19,7 @@ module.exports = {
         },
         dhaan: "hsl(var(--dhaan) / <alpha-value>)",
         laterite: "hsl(var(--laterite) / <alpha-value>)",
+        "green-ink": "rgb(30 142 78 / <alpha-value>)",
         // shadcn mapping
         border: "hsl(var(--border) / <alpha-value>)",
         input: "hsl(var(--input) / <alpha-value>)",

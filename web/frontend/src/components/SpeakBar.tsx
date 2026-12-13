@@ -14,7 +14,7 @@ const replyPlaying = () => {
  * Voice first, on every tab: the page opens already listening ("I'm listening… tell me your problem").
  * What the farmer says goes to the Ask screen, which answers out loud. Typing is the fallback, at the bottom.
  */
-export function SpeakBar({ onAsk, idPrefix }: { onAsk: (text: string, spoken?: { heardLang?: string }) => void; idPrefix: string }) {
+export function SpeakBar({ onAsk, idPrefix, quiet }: { onAsk: (text: string, spoken?: { heardLang?: string }) => void; idPrefix: string; quiet?: boolean }) {
   const { t, lang, backend } = useUi();
   const mode = sttMode(useVoiceStatus(backend));
   const [typed, setTyped] = useState("");
@@ -40,7 +40,7 @@ export function SpeakBar({ onAsk, idPrefix }: { onAsk: (text: string, spoken?: {
   const startRef = useRef(speech.start);
   startRef.current = speech.start;
   useEffect(() => {
-    if (!mode || mode === "none") return;
+    if (!mode || mode === "none" || quiet) return; // quiet during the guided tour
     let tries = 0;
     const timer = window.setInterval(() => {
       if (replyPlaying() && tries++ < 60) return; // wait up to ~30 s for a reply to finish
@@ -48,7 +48,7 @@ export function SpeakBar({ onAsk, idPrefix }: { onAsk: (text: string, spoken?: {
       startRef.current(true);
     }, 400);
     return () => window.clearInterval(timer);
-  }, [mode]);
+  }, [mode, quiet]);
 
   const onMic = () => {
     unlockAudio();

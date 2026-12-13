@@ -614,7 +614,9 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
             found = {k: llm.get(k) or rules.get(k) for k in ("crop", "state", "district", "problem")}
             if rules.get("crop"):
                 found["crop"] = rules["crop"]  # a crop word the farmer actually said beats the LLM's guess
-            found["intent"] = rules["intent"] if llm["intent"] == "unclear" and rules["intent"] else llm["intent"]
+            # The rules' farm intent wins when the LLM gave up or called a farm question small talk
+            # ("मेरी पत्ती में क्या दिक्कत है?" is a leaf problem, not chat)
+            found["intent"] = rules["intent"] if llm["intent"] in ("unclear", "chat") and rules["intent"] not in (None, "chat") else llm["intent"]
             if found["district"] and found["state"] and _state_of(found["district"], locations) != found["state"]:
                 found["district"] = None
             said = llm.get("place_said")

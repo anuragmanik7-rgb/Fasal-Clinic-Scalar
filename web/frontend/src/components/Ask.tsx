@@ -1,6 +1,7 @@
 // "Ask": the voice-first front door (docs/VOICE_API.md). One big mic: tap, speak in your language, and the answer is
 // spoken back with a small card for the price, the rain or the diagnosis. Each reply's context (crop, place, last
 // question) goes back with the next turn, so a follow-up can be just "and wheat?". Typing always works too.
+import { WhatsAppLine } from "./WhatsAppLine";
 import { Camera, CloudHail, Languages, MapPin, Mic, Pause, RotateCcw, Send, Sprout, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { fetchStormCheck, fetchWelcome, type DeviceFix, type DistressCard, type LossCard, type ResultData, type StormCheck, type VoiceCard, type VoiceContext, type VoiceIntent, type VoiceReply, type VoiceTurn } from "@/lib/api";
@@ -17,6 +18,21 @@ import { DistressOverlay } from "./DistressOverlay";
 
 /** Crops offered as chips when a reply needs one. */
 const VOICE_CROPS = ["rice", "wheat", "maize", "cotton", "soybean", "tomato", "potato", "onion"] as const;
+/** Said after a leaf or crop question: the photo is taken on the Crop check page. */
+const TO_CHECK: Record<string, string> = {
+  en: "Please upload a photo of the leaf. I am taking you to Crop check now.",
+  hi: "कृपया पत्ती की फोटो अपलोड कीजिए। मैं आपको अभी फसल जाँच पर ले जा रहा हूँ।",
+  hne: "पत्ता के फोटो अपलोड करव। मंय तुमन ल अभी फसल जाँच म ले जावत हंव।",
+  mr: "कृपया पानाचा फोटो अपलोड करा. मी तुम्हाला आता पीक तपासणीवर नेत आहे.",
+  bn: "পাতার একটি ছবি আপলোড করুন। আমি আপনাকে এখন ফসল পরীক্ষায় নিয়ে যাচ্ছি।",
+  or: "ଦୟାକରି ପତ୍ରର ଫଟୋ ଅପଲୋଡ୍ କରନ୍ତୁ। ମୁଁ ଆପଣଙ୍କୁ ଏବେ ଫସଲ ଯାଞ୍ଚକୁ ନେଉଛି।",
+  pa: "ਕਿਰਪਾ ਕਰਕੇ ਪੱਤੇ ਦੀ ਫੋਟੋ ਅਪਲੋਡ ਕਰੋ। ਮੈਂ ਤੁਹਾਨੂੰ ਹੁਣ ਫ਼ਸਲ ਜਾਂਚ ’ਤੇ ਲੈ ਜਾ ਰਿਹਾ ਹਾਂ।",
+  gu: "કૃપા કરી પાનનો ફોટો અપલોડ કરો. હું તમને હવે પાક તપાસ પર લઈ જાઉં છું.",
+  kn: "ದಯವಿಟ್ಟು ಎಲೆಯ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ನಾನು ನಿಮ್ಮನ್ನು ಈಗ ಬೆಳೆ ಪರೀಕ್ಷೆಗೆ ಕರೆದೊಯ್ಯುತ್ತಿದ್ದೇನೆ.",
+  te: "దయచేసి ఆకు ఫోటో అప్‌లోడ్ చేయండి. నేను మిమ్మల్ని ఇప్పుడు పంట పరీక్షకు తీసుకెళ్తున్నాను.",
+  ta: "இலையின் புகைப்படத்தை பதிவேற்றுங்கள். உங்களை இப்போது பயிர் பரிசோதனைக்கு அழைத்துச் செல்கிறேன்.",
+};
+
 const EXAMPLES = ["market", "rain", "water", "yellow", "photo", "help"] as const;
 const GOTO_LABEL: Record<string, string> = {
   check: "nav_check",
@@ -162,6 +178,12 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
         if (m.card?.type === "distress") return; // the call screen takes over
         const isLast = msgsRef.current.at(-1)?.id === m.id;
         if (!isLast || !activeRef.current) return;
+        if (m.need === "photo" && m.intent !== "loss") {
+          window.setTimeout(() => {
+            if (msgsRef.current.at(-1)?.id === m.id && location.hash.startsWith("#/ask")) location.hash = "#/check";
+          }, 900);
+          return;
+        }
         // hands-free: listen again after every answer; otherwise only when the reply asked for a crop or a place
         if ((handsFreeRef.current && m.need !== "photo") || m.need === "crop" || m.need === "place") listenAgain.current();
       };
@@ -256,8 +278,18 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
       openDistress(msg, msg.card.data);
       return;
     }
+    if (msg.need === "photo" && msg.intent !== "loss") msg = { ...msg, text: `${msg.text}\n\n${TO_CHECK[lang] || TO_CHECK.en}` };
+    setMsgs((ms) => ms.map((m) => (m.id === aid ? msg : m)));
     play(msg);
-    if (msg.need === "photo") fileRef.current?.click(); // opens only while the tap still counts; the button stays
+    if (msg.need === "photo" && msg.intent !== "loss") {
+      // leaf or crop question: give the reply time to be heard, then open Crop check for the photo
+      const id = msg.id;
+      const wait = Math.min(14000, Math.max(5000, msg.text.length * 55));
+      window.setTimeout(() => {
+        if (msgsRef.current.at(-1)?.id === id && location.hash.startsWith("#/ask")) location.hash = "#/check";
+      }, wait);
+    }
+    if (msg.need === "photo" && msg.intent === "loss") fileRef.current?.click(); // opens only while the tap still counts; the button stays
   };
 
   /* ── the safety net: a calm call screen, then the phone's dialer ───── */
@@ -509,6 +541,8 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
   const hint = listening ? t("mic_stop") : speaking != null ? (handsFree ? t("hf_tap_interrupt") : t("voice_tap_to_talk")) : pausedHint;
   const noVoice = mode === "none";
   const empty = msgs.length === 0;
+  // the farmer has asked something: switch from the full-width mic to the conversation
+  const started = msgs.some((m) => m.role === "farmer");
   const lastId = msgs.at(-1)?.id;
   const askedId = [...msgs].reverse().find((m) => m.role === "farmer")?.id;
 
@@ -522,7 +556,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
       aria-describedby="ask-status"
       className={cn(
         "mic relative grid shrink-0 place-items-center rounded-full bg-haldi text-haldi-ink transition-transform active:scale-95 disabled:cursor-progress",
-        big ? "size-32" : "size-[72px]",
+        big ? "size-36" : "size-[72px]",
         listening && "mic-on",
         listening && mode === "browser" && "mic-pulse",
       )}
@@ -544,10 +578,9 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
 
   // the question box (for Wispr Flow dictation or typing): under the big mic on the first screen,
   // in the side column once a conversation has started
-  const boxUnderMic = empty && !noVoice;
   const typeForm = (
     <form
-      className={boxUnderMic ? "w-full max-w-md text-left" : undefined}
+      className="w-full text-left"
       onSubmit={(e) => {
         e.preventDefault();
         const s = typed.trim();
@@ -582,14 +615,96 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
   );
 
   return (
-    <section aria-labelledby="sec-ask" className="grid grid-cols-1 gap-x-10 gap-y-8 pt-6 lg:grid-cols-12 lg:pt-10">
-      <div className="min-w-0 lg:col-span-7">
-        <p className="t-label mb-2 font-semibold uppercase tracking-wide text-haldi">{t("ask_kicker")}</p>
-        <h1 id="sec-ask" ref={headingRef} tabIndex={-1} className="t-display focus-quiet">
-          {t("ask_title")}
-        </h1>
-        <p className="mt-3 max-w-[44ch] text-ink-soft">{t("ask_lead")}</p>
+    <section aria-labelledby="sec-ask" className="pt-4 lg:pt-6">
+      {/* the first view: one full-width mic, voice first */}
+      {!started && (
+        <div className="flex min-h-[calc(100dvh-11rem)] flex-col items-center justify-center rounded-lg border-2 border-haldi/50 bg-card px-4 py-8 text-center md:px-10 lg:py-12">
+          <p className="t-label mb-2 font-semibold uppercase tracking-wide text-haldi">{t("ak_kicker")}</p>
+          <h1 id="sec-ask" ref={headingRef} tabIndex={-1} className="t-display focus-quiet max-w-[22ch]">
+            {t("ak_title")}
+          </h1>
+          <p className="mt-3 max-w-[58ch] text-[19px] leading-snug text-ink-soft">{t("ak_lead")}</p>
+          {noVoice ? (
+            <p className="mt-6 flex items-start gap-3 rounded-md border border-dashed border-rule bg-paper px-4 py-4 text-left">
+              <Mic className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden="true" />
+              <span className="min-w-0">{t("voice_no_key")}</span>
+            </p>
+          ) : (
+            <div className="mt-7 flex flex-col items-center gap-3">
+              {micButton(true)}
+              <p id="ask-status" className="t-h3 mt-2 min-h-[1.3em] max-w-[30ch]" aria-live="polite">
+                {status}
+              </p>
+              {hint && <p className="-mt-2 text-[15px] text-ink-soft">{hint}</p>}
+              {interim && (
+                <p className="max-w-[36ch] text-[19px] italic leading-snug text-ink" lang={lang}>
+                  “{interim}”
+                </p>
+              )}
+            </div>
+          )}
+          <p className="mt-5 max-w-[46ch] font-semibold text-green-ink">{t("ak_why")}</p>
+          <WhatsAppLine className="mt-4 max-w-xl" />
+          <div className="w-full max-w-2xl text-left">
+            {storm?.notice && (
+              <button
+                type="button"
+                onClick={() => {
+                  unlockAudio();
+                  pickLossPhoto();
+                }}
+                className="fade-in mt-4 flex w-full items-start gap-3 rounded-md border border-l-4 border-rule border-l-laterite bg-card px-4 py-3 text-left"
+              >
+                <CloudHail className="mt-0.5 size-6 shrink-0 text-laterite" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold leading-snug" lang={lang}>
+                    {storm.notice}
+                  </span>
+                  <span className="mt-1 inline-flex items-center gap-1 text-[15px] font-semibold text-laterite underline decoration-1 underline-offset-4">
+                    {t("storm_cta")}
+                  </span>
+                </span>
+              </button>
+            )}
 
+          </div>
+          {!empty && (
+            <ol role="log" aria-label={t("ak_title")} className="mt-6 flex w-full max-w-2xl flex-col gap-4 text-left">
+              {msgs.map((m) => (
+                <li key={m.id} ref={m.id === lastId ? lastRef : undefined}>
+                  {m.role === "assistant" && (
+                    <AssistantBubble
+                      m={m}
+                      last={m.id === lastId}
+                      speaking={speaking === m.id}
+                      check={check}
+                      onReplay={() => (speaking === m.id ? silence() : play(m))}
+                      onCrop={() => {}}
+                      place={place}
+                      onPlace={onPlace}
+                      onFix={onFix}
+                      onPlaceGo={() => {}}
+                      onPhoto={pickPhoto}
+                      onLossPhoto={pickLossPhoto}
+                      onInterrupt={speaking === m.id ? () => interruptRef.current() : undefined}
+                      onOpenCard={onOpenCard}
+                      onGo={onGo}
+                    />
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className="mt-6 text-[15px] text-ink-soft">{t("ak_more")}</p>
+        </div>
+      )}
+
+      {/* in a conversation: the exchange, with the mic docked at the bottom */}
+      {started && (
+        <div className="mx-auto w-full max-w-3xl">
+          <h1 id="sec-ask" ref={headingRef} tabIndex={-1} className="t-h2 focus-quiet">
+            {t("ak_title")}
+          </h1>
         {storm?.notice && (
           <button
             type="button"
@@ -609,30 +724,6 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
               </span>
             </span>
           </button>
-        )}
-
-        {noVoice && (
-          <p className="mt-5 flex items-start gap-3 rounded-md border border-dashed border-rule bg-card px-4 py-4">
-            <Mic className="mt-0.5 size-5 shrink-0 text-ink-soft" aria-hidden="true" />
-            <span className="min-w-0">{t("voice_no_key")}</span>
-          </p>
-        )}
-
-        {/* the first screen: one big mic in the middle */}
-        {empty && !noVoice && (
-          <div className="mt-8 flex flex-col items-center gap-4 text-center">
-            {micButton(true)}
-            <p id="ask-status" className="t-h3 min-h-[1.3em]" aria-live="polite">
-              {status}
-            </p>
-            {hint && <p className="-mt-3 text-[15px] text-ink-soft">{hint}</p>}
-            {interim && (
-              <p className="max-w-[36ch] text-[19px] leading-snug text-ink-soft" lang={lang}>
-                {interim}
-              </p>
-            )}
-            <div className="mt-4 flex w-full justify-center">{typeForm}</div>
-          </div>
         )}
 
         {!empty && (
@@ -677,7 +768,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
         )}
 
         {/* in a conversation: the mic docks at the bottom of the screen, above the tab bar */}
-        {!empty && !noVoice && (
+        {started && !noVoice && (
           <div className="sticky z-20 -mx-4 mt-5 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:mx-0 md:rounded-md md:border md:bg-card/95" style={{ bottom: dockOffset }}>
             <div className="flex items-center gap-4">
               {micButton(false)}
@@ -704,11 +795,41 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
             </div>
           </div>
         )}
-      </div>
+        </div>
+      )}
 
-      <div className="min-w-0 lg:col-span-5 lg:pt-3">
-        <div className="flex flex-col gap-7 lg:sticky lg:top-5">
-          {empty && (
+      {/* below the mic: questions to try (3 × 2), then typing as the fallback */}
+      <div className="mx-auto mt-10 flex w-full max-w-page flex-col gap-8">
+        <fieldset>
+          <legend className="t-h3 mb-3">{t("voice_try")}</legend>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {EXAMPLES.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className="flex min-h-16 items-center rounded-md border border-rule bg-card px-4 py-3 text-left text-[17px] font-semibold leading-snug transition-colors hover:border-haldi disabled:opacity-60"
+                disabled={thinking}
+                onClick={() => {
+                  unlockAudio();
+                  void ask(t(`voice_ex_${k}`));
+                }}
+              >
+                {t(`voice_ex_${k}`)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="max-w-xl">{typeForm}</div>
+
+        {started && (
+          <button type="button" className="btn btn-quiet self-start" onClick={restart}>
+            <RotateCcw className="size-5" aria-hidden="true" />
+            <span>{t("voice_new")}</span>
+          </button>
+        )}
+
+          {!started && (
             <div className="flex flex-col gap-4">
               <ul className="flex flex-col gap-3">
                 {([
@@ -741,35 +862,6 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
               )}
             </div>
           )}
-          <fieldset>
-            <legend className="t-label mb-2">{t("voice_try")}</legend>
-            <div className="flex flex-wrap gap-2">
-              {EXAMPLES.map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className="chip"
-                  disabled={thinking}
-                  onClick={() => {
-                    unlockAudio();
-                    void ask(t(`voice_ex_${k}`));
-                  }}
-                >
-                  {t(`voice_ex_${k}`)}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          {!boxUnderMic && typeForm}
-
-          {!empty && (
-            <button type="button" className="btn btn-quiet self-start" onClick={restart}>
-              <RotateCcw className="size-5" aria-hidden="true" />
-              <span>{t("voice_new")}</span>
-            </button>
-          )}
-        </div>
       </div>
 
       {distress && <DistressOverlay data={distress.data} text={distress.text} dialing={dialing} onBack={closeDistress} />}
