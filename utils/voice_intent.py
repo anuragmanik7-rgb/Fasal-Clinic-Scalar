@@ -453,7 +453,8 @@ def rule_parse(text: str, locations: dict[str, list[str]] | None = None) -> dict
     state, district = _resolve_places([name for _i, _j, name in place_hits], locations)
     problem = " ".join(str(text).split()[:12])[:80] or None if intent == "diagnose" else None
     return {"intent": intent, "crop": crop_hits[0][2] if crop_hits else None,
-            "state": state, "district": district, "problem": problem, "rest": len(toks) - len(used)}
+            "state": state, "district": district, "problem": problem, "rest": len(toks) - len(used),
+            "hits": sorted(counts)}
 
 
 # ── LLM ──────────────────────────────────────────────────────────────────────
@@ -711,6 +712,8 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
                     found["district"] = None
 
     also = llm.get("also") if use_llm and text_s and llm is not None else None
+    if also and also not in (rules.get("hits") or []):
+        also = None  # a second question only when the farmer's own words name it, never the AI's guess
     intent = found.get("intent")
     if offer and intent in (None, "unclear", "chat"):
         intent = "market"  # "व्यापारी 1900 दे रहा है, सही है?" is a price question

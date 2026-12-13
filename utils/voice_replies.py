@@ -547,7 +547,11 @@ def water_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
 def _first_action(d: dict, lang: str) -> str | None:
     treatment = clean_spoken(d.get("treatment"))
     first_sentence = re.split(r"(?<=[.।!?])\s+", treatment)[0] if treatment else ""
-    market_words = ("market", "sell", "price", "mandi", "बेच", "भाव", "मंडी", "बाजार")
+    # market / sell / price / mandi in every app language: a disease answer's first step is never "go sell"
+    market_words = ("market", "sell", "price", "mandi", "बेच", "भाव", "मंडी", "बाजार", "विक", "विक्री",
+                    "ಮಾರುಕಟ್ಟೆ", "ಮಾರಾಟ", "ಮಾರಿ", "ಬೆಲೆ", "ಮಂಡಿ", "మార్కెట్", "అమ్మ", "ధర", "మండి",
+                    "சந்தை", "விற்", "விலை", "மண்டி", "വിപണി", "വിൽ", "വില", "બજાર", "વેચ", "ભાવ", "મંડી",
+                    "বাজার", "বিক্রি", "দাম", "ମଣ୍ଡି", "ବଜାର", "ਮੰਡੀ", "ਵੇਚ", "ਭਾਅ")
     for cand in [*(d.get("recommendations") or []), first_sentence]:
         c = clean_spoken(cand)
         if any(w in c.lower() for w in market_words):
