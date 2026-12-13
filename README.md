@@ -146,7 +146,7 @@ gcloud run deploy fasal-clinic --source . --region asia-south1 --port 8000 \
 ## 🧪 Tests and evals
 
 ```bash
-python -m pytest tests -q              # 279 passed, 5 skipped
+python -m pytest tests -q              # 316 passed, 5 skipped
 python scripts/eval_languages.py       # the 42-question language eval (docs/EVAL.md); needs the server running
 python scripts/eval_vit_outside.py     # the raw leaf model on outside photos (docs/MODEL.md)
 ```
@@ -161,7 +161,7 @@ web/frontend/      React app: Ask (voice), Crop check, Weather & water, Sell or 
 models/checkpoints/vit_crop_disease/   the fine-tuned ViT (54 classes)
 compliance/        banned pesticides (CIB&RC), MRL limits, safe alternatives
 docs/              architecture PDF, EVAL, FALLBACKS, MODEL, VOICE_API, MARKET_AND_LOSS, WEATHER_AND_WATER
-tests/             306 tests: voice, market, live prices, crop loss, weather, web, WhatsApp, compliance
+tests/             316 tests: voice, market, live prices, crop loss, weather, web, WhatsApp, compliance
 ```
 
 ---
