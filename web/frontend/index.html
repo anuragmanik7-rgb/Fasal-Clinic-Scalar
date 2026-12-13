@@ -5,6 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>Fasal Clinic</title>
+    <meta name="description" content="Voice-first farm assistant: speak in your language, hear what to do." />
+    <meta name="theme-color" content="#1E2A5A" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Fasal Clinic" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // Installable app: register the service worker, and keep the browser's install prompt for the "Install app" button.
+      // The manifest and home-screen icon links are added from script so the bundler does not try to inline them.
+      (function () {
+        var add = function (rel, href) { var l = document.createElement("link"); l.rel = rel; l.href = href; document.head.appendChild(l); };
+        add("manifest", "/manifest.webmanifest");
+        add("apple-touch-icon", "/static/icons/apple180.png");
+      })();
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        window.addEventListener("load", function () { var swUrl = ["", "sw.js"].join("/"); navigator.serviceWorker.register(swUrl).catch(function () {}); });
+      }
+      // Inside the phone-frame demo: hide the desktop scrollbar so it looks like a phone screen.
+      if (/[?&]frame=1/.test(location.search)) {
+        var st = document.createElement("style");
+        st.textContent = "html{scrollbar-width:none}html::-webkit-scrollbar{display:none}";
+        document.head.appendChild(st);
+      }
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        window.__fcInstall = e;
+        window.dispatchEvent(new Event("fc-installable"));
+      });
+    </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231E2A5A'/%3E%3Cpath d='M16 26V13M16 17c-4 0-7-3-7-7 4 0 7 3 7 7zm0 0c4 0 7-3 7-7-4 0-7 3-7 7z' fill='none' stroke='%23F2B71F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <script>
       // Anek, all nine script families on the wdth and wght axes (Google Fonts). Added from script so the

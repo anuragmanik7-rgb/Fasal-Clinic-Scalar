@@ -1617,6 +1617,22 @@ a{{display:block;background:#1d6b3a;color:#fff;text-decoration:none;font-size:28
             return FileResponse(page, media_type="text/html", headers={"Cache-Control": "no-store"})
         return HTMLResponse(PLACEHOLDER_HTML, headers={"Cache-Control": "no-store"})
 
+    # Installable app (PWA): the manifest and the service worker live at the root so the app's scope is "/".
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    def manifest():
+        f = STATIC_DIR / "manifest.webmanifest"
+        if not f.is_file():
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        return FileResponse(f, media_type="application/manifest+json", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker():
+        f = STATIC_DIR / "sw.js"
+        if not f.is_file():
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        return FileResponse(f, media_type="text/javascript",
+                            headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR), check_dir=False), name="static")
 
     # ── Classic Gradio UI at /classic ────────────────────────────────────

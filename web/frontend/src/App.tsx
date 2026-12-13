@@ -11,6 +11,7 @@ import { AskSection, type AskSeed, type CheckState } from "@/components/Ask";
 import { SpeakBar } from "@/components/SpeakBar";
 import { VoiceStart } from "@/components/VoiceStart";
 import { Intro, TOUR, TourCard } from "@/components/Intro";
+import { PhoneSection } from "@/components/Phone";
 import { WhySection } from "@/components/Why";
 import { PhotoWell, type PhotoWellHandle } from "@/components/PhotoWell";
 import { DescribeField, LossLocationField, OfflineField, PlaceField, QuickChips, SubmitButton } from "@/components/AdviceForm";
@@ -181,6 +182,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     help: useRef<HTMLHeadingElement>(null),
     why: useRef<HTMLHeadingElement>(null),
     samples: useRef<HTMLHeadingElement>(null),
+    phone: useRef<HTMLHeadingElement>(null),
   };
 
   /* ── crop-loss records from this session, newest first ─────────────── */
@@ -667,7 +669,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
 
       <main className="mx-auto w-full max-w-page px-4 md:px-6">
         {/* Voice first on every tab: it opens listening, with typing underneath as the fallback. */}
-        {section !== "ask" && section !== "why" && section !== "samples" && speakBar(section)}
+        {section !== "ask" && section !== "why" && section !== "samples" && section !== "phone" && speakBar(section)}
 
         {/* Ask stays mounted too: the conversation, and a reply still speaking, survive a tab change. */}
         <div hidden={section !== "ask"}>
@@ -760,6 +762,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
         {section === "loss" && <LossSection records={records} lang={lang} onTakePhoto={takePhoto} headingRef={headings.loss} />}
         {section === "why" && <WhySection headingRef={headings.why} onTour={() => tourStep(0)} />}
         {section === "samples" && <SamplesSection headingRef={headings.samples} />}
+        {section === "phone" && <PhoneSection headingRef={headings.phone} />}
         {section === "help" && <HelpSection stateName={place.state} district={place.district} headingRef={headings.help} />}
       </main>
 

@@ -1,5 +1,5 @@
 // Section tabs: a strip under the masthead from 768px up, a bottom bar on phones. Plain hash links.
-import { ClipboardCheck, FileText, CloudSunRain, Leaf, LifeBuoy, Mic, Scale, Sparkles, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, FileText, CloudSunRain, Leaf, LifeBuoy, Mic, Scale, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
 import { hrefFor, type Section } from "@/lib/route";
 import { useUi } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,14 @@ const ITEMS: { s: Section; key: string; Icon: LucideIcon }[] = [
   { s: "help", key: "nav_help", Icon: LifeBuoy },
   { s: "why", key: "nav_why", Icon: Sparkles },
   { s: "samples", key: "nav_samples", Icon: FileText },
+  { s: "phone", key: "nav_phone", Icon: Smartphone },
 ];
+
+/** Inside the phone-frame demo (an iframe) the "Phone app" tab would nest the demo in itself, so hide it there. */
+const inFrame = typeof window !== "undefined" && window.self !== window.top;
+const STRIP_ITEMS = ITEMS.filter((i) => !(inFrame && i.s === "phone"));
+/** The phone bottom bar never shows "Phone app": on a phone the app is already the phone app. */
+const BAR_ITEMS = ITEMS.filter((i) => i.s !== "phone");
 
 export interface NavState {
   section: Section;
@@ -47,7 +54,7 @@ export function TabStrip({ section, running, lossNew, wxHigh }: NavState) {
   return (
     <nav className="hidden md:block">
       <ul className="-mb-px flex flex-wrap gap-x-1">
-        {ITEMS.map(({ s, key, Icon }) => {
+        {STRIP_ITEMS.map(({ s, key, Icon }) => {
           const on = s === section;
           return (
             <li key={s}>
@@ -81,7 +88,7 @@ export function TabBar({ section, running, lossNew, wxHigh }: NavState) {
     <nav className="border-t border-rule bg-card/95 pb-safe backdrop-blur-sm md:hidden">
       {/* auto tracks: a long label (Kannada "sell or wait") takes the room a short one ("help") does not need */}
       <ul className="grid grid-cols-[repeat(8,auto)] justify-stretch">
-        {ITEMS.map(({ s, key, Icon }) => {
+        {BAR_ITEMS.map(({ s, key, Icon }) => {
           const on = s === section;
           return (
             <li key={s} className="min-w-0">
