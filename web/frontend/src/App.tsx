@@ -577,7 +577,7 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
 
   // "Speak first" bars on the other tabs hand the question (or the mic) to the Ask screen
   const [askSeed, setAskSeed] = useState<AskSeed | null>(null);
-  const speakFirst = (s: { text?: string; listen?: boolean }) => {
+  const speakFirst = (s: { text?: string; listen?: boolean; heardLang?: string; voice?: boolean }) => {
     setAskSeed({ n: Date.now(), ...s });
     go("ask");
   };
@@ -601,7 +601,10 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     if (autoListen) closeWelcome(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, []);
-  const speakBar = (id: string) => <SpeakBar idPrefix={id} onAsk={(text) => speakFirst({ text })} onListen={() => speakFirst({ listen: true })} />;
+  // every tab except Ask opens listening; what the farmer says is answered on the Ask screen
+  const speakBar = (id: string) => (
+    <SpeakBar key={id} idPrefix={id} onAsk={(text, spoken) => speakFirst({ text, heardLang: spoken?.heardLang, voice: !!spoken })} />
+  );
 
   const takePhoto = () => {
     wellRef.current?.pick(); // inside the click, so the picker may open
@@ -628,6 +631,9 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
       <Header theme={theme} onTheme={onTheme} onLang={onLang} nav={<TabStrip {...nav} />} />
 
       <main className="mx-auto w-full max-w-page px-4 md:px-6">
+        {/* Voice first on every tab: it opens listening, with typing underneath as the fallback. */}
+        {section !== "ask" && speakBar(section)}
+
         {/* Ask stays mounted too: the conversation, and a reply still speaking, survive a tab change. */}
         <div hidden={section !== "ask"}>
           <AskSection
@@ -698,9 +704,6 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
           )}
         </div>
 
-        {section === "weather" && speakBar("wx")}
-        {section === "market" && speakBar("mkt")}
-        {section === "loss" && speakBar("loss")}
         {section === "weather" && (
           <WeatherSection
             pick={wxPick}

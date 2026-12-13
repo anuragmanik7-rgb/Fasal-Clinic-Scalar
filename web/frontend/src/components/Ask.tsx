@@ -64,6 +64,10 @@ export interface AskSeed {
   n: number;
   text?: string;
   listen?: boolean;
+  /** the language the words were spoken in, when they came from another tab's mic */
+  heardLang?: string;
+  /** the words were spoken (not typed): keep the conversation hands-free */
+  voice?: boolean;
   /** the voice start was tapped: speak the welcome, then listen hands-free */
   welcome?: boolean;
 }
@@ -386,7 +390,14 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
   useEffect(() => {
     if (!seed) return;
     if (seed.welcome) void welcome();
-    else if (seed.text) void ask(seed.text);
+    else if (seed.text) {
+      if (seed.voice) {
+        micUsedRef.current = true;
+        repromptRef.current = 0;
+        setHandsFree(true); // spoken on another tab: after the reply, listen again here
+      }
+      void ask(seed.text, { heardLang: seed.heardLang });
+    }
     else if (seed.listen && !listening && !working) {
       if (speaking != null) silence();
       setInterim("");
