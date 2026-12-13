@@ -687,9 +687,11 @@ def _voice_audio(text: str, lang: str, slow: bool = False) -> str | None:
     out = outputs_dir()
     path = out / f"{VOICE_FILE_PREFIX}{uuid.uuid4().hex[:16]}.mp3"
     out.mkdir(parents=True, exist_ok=True)
-    engines = ([("gtts", lambda: _tts_save(text, tts_lang, path, slow=True) if slow else _tts_save(text, tts_lang, path))] if tts_lang else []) + \
+    eleven = importlib.import_module("utils.elevenlabs_tts")
+    engines = ([("elevenlabs", lambda: eleven.save(text, lang, path, slow))] if eleven.available(lang) else []) + \
+        ([("gtts", lambda: _tts_save(text, tts_lang, path, slow=True) if slow else _tts_save(text, tts_lang, path))] if tts_lang else []) + \
         [("openai", lambda: _openai_tts_save(text, path, slow))]
-    for name, speak in engines:  # gTTS -> OpenAI speech -> text only (the app still shows the words)
+    for name, speak in engines:  # ElevenLabs -> gTTS -> OpenAI speech -> text only (the app still shows the words)
         try:
             speak()
             if not path.is_file() or path.stat().st_size == 0:
@@ -1523,18 +1525,25 @@ a{{display:block;background:#1d6b3a;color:#fff;text-decoration:none;font-size:28
                               "Say 'not sure' + send a clearer photo / KVK"],
                   "Our fine-tuned ViT + GPT-4o-mini cross-check" if str(vision) in ("vit", "efficientnet_b4") and openai_key
                   else ("Our fine-tuned ViT" if str(vision) in ("vit", "efficientnet_b4") else str(vision))),
-            layer("Voice reply", ["gTTS", "OpenAI speech", "Text on screen"],
-                  {"gtts": "gTTS", "openai": "OpenAI speech", "text_only": "Text on screen"}.get(
-                      _FALLBACK_STATE.get("tts_last", "gtts"), "gTTS")),
+            layer("Voice reply", ["ElevenLabs native voices", "gTTS", "OpenAI speech", "Text on screen"],
+                  {"elevenlabs": "ElevenLabs native voices", "gtts": "gTTS", "openai": "OpenAI speech",
+                   "text_only": "Text on screen"}.get(_FALLBACK_STATE.get("tts_last", "gtts"), "gTTS")),
             layer("Whole request", ["Answer", "Safe 'please say it again' reply (never an error screen)"], "Answer"),
         ]}
+
+    welcome_audio: dict[str, str] = {}  # one welcome clip per language, made once (not on every page load)
 
     @app.get("/api/voice/welcome")
     def voice_welcome(lang: str = "en"):
         code = (lang or "en").strip().lower()
-        text = VOICE_WELCOME.get(code) or VOICE_WELCOME["en"]
-        return {"lang": code if code in VOICE_WELCOME else "en", "text": text,
-                "audio": _voice_audio(text, code if code in VOICE_WELCOME else "en")}
+        code = code if code in VOICE_WELCOME else "en"
+        text = VOICE_WELCOME[code]
+        url = welcome_audio.get(code)
+        if not url or not (outputs_dir() / url.rsplit("/", 1)[-1]).is_file():
+            url = _voice_audio(text, code)
+            if url:
+                welcome_audio[code] = url
+        return {"lang": code, "text": text, "audio": url}
 
     @app.get("/api/storm-check")
     def storm_check(state: str = "", district: str = "", lang: str = "en"):

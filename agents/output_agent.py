@@ -416,6 +416,15 @@ def _generate_voice(text: str, lang: str, output_dir: Path) -> Path:
         # Read out a short summary: the problem and what to do (full report on screen and in the PDF)
         clean_text = spoken_summary(clean_text, lang)
 
+        from utils import elevenlabs_tts
+        if elevenlabs_tts.available(lang):
+            try:
+                elevenlabs_tts.save(clean_text, lang, audio_path)
+                logger.info(f"Generated ElevenLabs voice output: {audio_path}")
+                return audio_path
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"ElevenLabs voice failed, using gTTS: {e}")
+
         tts = gTTS(text=clean_text, lang=tts_lang, slow=False)
         tts.save(str(audio_path))
         logger.info(f"Generated voice output: {audio_path}")
