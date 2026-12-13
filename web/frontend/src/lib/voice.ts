@@ -92,7 +92,7 @@ interface SpeechInputOptions {
   backend: Backend;
   mode: SttMode | null;
   /** the final words */
-  onText: (text: string) => void;
+  onText: (text: string, heardLang?: string) => void;
   /** words so far, while the browser is still listening */
   onInterim?: (text: string) => void;
   /** gets a --level custom property (0–1) while the server path records */
@@ -209,9 +209,9 @@ export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRe
       const ext = type.includes("ogg") ? "ogg" : type.includes("mp4") ? "mp4" : type.includes("wav") ? "wav" : "webm";
       setPhase("busy");
       try {
-        const res = await backend.transcribe(blob, `speech.${ext}`, lang);
+        const res = await backend.transcribe(blob, `speech.${ext}`, "auto");
         setPhase("idle");
-        if (res.text?.trim()) cb.current.onText(res.text.trim());
+        if (res.text?.trim()) cb.current.onText(res.text.trim(), res.lang || undefined);
         else {
           const nothing = res.error === "empty" || res.error === "empty_audio";
           setError(res.error === "no_key" ? "no_key" : nothing ? "nothing" : "failed");

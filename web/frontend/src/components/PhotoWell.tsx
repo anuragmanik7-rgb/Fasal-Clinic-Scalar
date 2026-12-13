@@ -76,6 +76,7 @@ export const PhotoWell = forwardRef<PhotoWellHandle, Props>(function PhotoWell({
               <span id="photo-hint" className="t-label mt-1 block font-normal text-ink-soft">
                 {t("photo_hint")}
               </span>
+              <span className="mt-1.5 block text-[15px] leading-snug text-ink-soft">{t("leaf_crops")}</span>
             </span>
           </label>
           {desktopCam && (

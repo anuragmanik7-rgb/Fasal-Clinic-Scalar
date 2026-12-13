@@ -558,3 +558,12 @@ def test_stream_pipeline_merges_updates(monkeypatch):
     assert final["route"] == "knowledge_first" and final["knowledge"] == {"weather": {}}
     assert final["user_text"] == "hello" and final["lang"] == "hi" and (final["lat"], final["lon"]) == (1.0, 2.0)
     assert fake.initial == main._build_initial_state(user_text="hello", user_language="hi", lat=1.0, lon=2.0)
+
+
+def test_call_page_opens_only_our_helplines(outputs):
+    client = make_client(make_fake_stream(outputs))
+    r = client.get("/call/14416")
+    assert r.status_code == 200 and 'href="tel:14416"' in r.text and 'location.href="tel:14416"' in r.text
+    assert client.get("/call/18001801551").status_code == 200
+    assert client.get("/call/9876543210").status_code == 404
+

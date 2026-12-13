@@ -583,14 +583,10 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
   };
   // first open in this tab: the voice start (one huge mic). Its tap speaks the welcome and then listens
   // hands-free on the Ask screen; "Type instead" just opens the Ask screen. ?start=1 shows it again.
-  const [welcome, setWelcome] = useState(() => {
-    if (params.get("start") === "1") return true;
-    try {
-      return !sessionStorage.getItem("fc_welcome_seen");
-    } catch {
-      return true;
-    }
-  });
+  // Every open or refresh: straight to the Ask screen, speak the welcome and listen (no tap needed).
+  // The one-big-mic start screen only with ?start=1 (or ?listen=0 to open quietly).
+  const [welcome, setWelcome] = useState(() => params.get("start") === "1");
+  const autoListen = params.get("listen") !== "0" && params.get("start") !== "1";
   const closeWelcome = useCallback((speak: boolean) => {
     setWelcome(false);
     try {
@@ -600,6 +596,10 @@ function Page({ theme, onTheme, onLang, mock }: PageProps) {
     }
     go("ask");
     if (speak) setAskSeed({ n: Date.now(), welcome: true });
+  }, []);
+  useEffect(() => {
+    if (autoListen) closeWelcome(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on open
   }, []);
   const speakBar = (id: string) => <SpeakBar idPrefix={id} onAsk={(text) => speakFirst({ text })} onListen={() => speakFirst({ listen: true })} />;
 

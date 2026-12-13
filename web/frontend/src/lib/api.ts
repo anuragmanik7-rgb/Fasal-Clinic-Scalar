@@ -248,7 +248,7 @@ export interface Helpline {
   kvk: { name: string; district?: string; phone?: string | null } | null;
 }
 export type LocateResult = { state: string; district: string; source?: string } | { error: string; message?: string };
-export type TranscribeResult = { text?: string; error?: string; message?: string };
+export type TranscribeResult = { text?: string; error?: string; message?: string; lang?: string | null };
 export type FollowupResult = { answer: string | null; available: boolean; error?: string };
 
 /* ── Voice-first (docs/VOICE_API.md) ── */
@@ -280,6 +280,8 @@ export interface VoiceRequest {
   district?: string;
   context?: VoiceContext | null;
   history?: VoiceTurn[];
+  /** the language the farmer actually spoke (server speech detection): the reply follows it */
+  heard_lang?: string;
 }
 export type VoiceCard =
   | { type: "market"; data: MarketAdvice }

@@ -13,10 +13,24 @@ told which link answered. You can see the live state at `GET /api/fallbacks`.
 | Mandi prices | Live AGMARKNET via data.gov.in (today) | Last saved live prices (any age), then the all-India live price | CEDA history + bundled snapshot, then MSP + Kisan Call Centre |
 | Weather | Open-Meteo forecast (1 h cache) | Last saved forecast | "Not available right now" + helpline |
 | Place | District picked or spoken | Village lookup (Open-Meteo geocoder, 10 states): "Abhanpur" → Raipur | Ask for the district once |
-| Leaf check | AI plant check (`gpt-4o-mini`, low detail, ~1.5 s) | Colour rules | Let the disease model decide |
-| Disease | On-device image model | AI vision when the model is unsure | "Not sure": ask for a clearer photo, KVK |
+| Leaf check | AI photo check (`gpt-4o-mini` vision, low detail, ~1.5 s): is it a plant, and which crop | Colour and skin-tone rules | Let the disease model decide |
+| Disease | Our own fine-tuned Vision Transformer (Google ViT-base, 54 crop-disease classes), on the server's CPU | `gpt-4o-mini` vision takes a second look when ViT is unsure (<35%), or when the photo check sees a different crop or can't name one | "Not sure": ask for a clearer photo, KVK and Kisan Call Centre numbers. Never a confident guess |
 | Voice reply | gTTS | OpenAI speech | Text on screen |
 | Whole request | Answer | Safe "please say it again" reply | Never an error screen; WhatsApp always gets a 200 |
+
+
+## The leaf pipeline: two independent AIs that check each other
+
+1. **Is it a leaf, and which crop?** `gpt-4o-mini` vision looks at every photo first. A selfie, a document or a blank screen gets "please send a leaf photo" in the farmer's language. If that check is down, colour and skin-tone rules decide.
+2. **Diagnosis:** our own ViT, fine-tuned on 54 crop-disease classes (tomato, potato, maize, wheat, sugarcane, ragi, capsicum, grape, apple and others). It runs on our server, so a diagnosis costs nothing per photo and works even if the AI API is down.
+3. **Cross-check:** a ViT label is trusted only when both models agree.
+   - ViT unsure (<35%): `gpt-4o-mini` vision takes a second look.
+   - The photo check sees a different crop (a rose leaf called "pepper bacterial spot"): second look.
+   - The photo check can't name the crop: second look.
+   - The second look doesn't confirm it: the answer is "not sure", with the KVK and helpline numbers. Never a confident guess.
+4. **Treatment:** `gpt-4o-mini` writes it, then the dose guardrail (never above the label dose) and the banned-pesticide filter check it.
+
+Tested 13 Dec on a garden leaf with holes. Before the cross-check: "bell pepper bacterial spot, 86%". After: "not sure, send a clearer photo" plus the KVK number.
 
 ## Timeouts and back-off
 

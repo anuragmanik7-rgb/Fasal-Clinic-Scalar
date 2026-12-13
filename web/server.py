@@ -758,6 +758,16 @@ def _last_assistant(history: Any) -> str | None:
     return None
 
 
+# helplines a /call/<number> link may open (WhatsApp tap-to-call); nothing else
+CALLABLE = {
+    "14416": "Tele-MANAS (मानसिक स्वास्थ्य, मुफ़्त, 24x7)",
+    "18008914416": "Tele-MANAS (मुफ़्त, 24x7)",
+    "18001801551": "Kisan Call Centre · किसान कॉल सेंटर",
+    "14447": "PMFBY फसल बीमा · Crop insurance",
+    "112": "Emergency · आपातकाल",
+}
+
+
 def _voice_history(history: Any) -> list[dict[str, str]]:
     """Contract history ({role: farmer|assistant, content}) -> follow-up messages."""
     out = []
@@ -962,6 +972,71 @@ def _followup_context(ctx: Any) -> tuple[list[dict], str, str]:
 
 
 # ── WhatsApp channel helpers (utils/whatsapp_bot.py does the conversation) ──
+class Heard(str):
+    """Transcribed text that also carries the language it was spoken in (an app code, or None)."""
+    lang: str | None = None
+
+
+_WHISPER_LANG_NAMES = {"hindi": "hi", "kannada": "kn", "marathi": "mr", "telugu": "te", "tamil": "ta",
+                       "english": "en", "bengali": "bn", "gujarati": "gu", "punjabi": "pa", "odia": "or",
+                       "oriya": "or", "urdu": "hi", "nepali": "hi"}
+
+
+def reply_language(body: dict[str, Any]) -> dict[str, Any]:
+    """The website's reply language for one turn: a language asked for in the words ("Kannada mein batao"),
+    else the language the farmer spoke (heard_lang from speech detection), else the script they typed in.
+    Latin-letter typing keeps the page's language (Hinglish typed on a Hindi page stays Hindi)."""
+    text = str(body.get("text") or "")
+    page = str(body.get("lang") or "en")
+    try:
+        wa = importlib.import_module("utils.whatsapp_bot")
+        allowed = {str(x["code"]) for x in importlib.import_module("utils.i18n").LANGUAGES}
+        want = wa.asked_lang(text, allowed) or ((code, True) if (code := wa.language_command(
+            text, importlib.import_module("utils.i18n").LANGUAGES)) else None)
+        if want:
+            return {**body, "lang": want[0], "_once_only": bool(want[1])}
+        heard = str(body.get("heard_lang") or "")
+        script = wa.script_lang(text)
+        if script == "hi":
+            code = wa.devanagari_lang(text, heard or None)
+            if code == "hi" and page in wa.DEVANAGARI_LANGS:
+                code = page  # no Marathi/Chhattisgarhi words either way: the page's Devanagari language stands
+        elif script and script != "en":
+            code = script
+        elif heard in allowed:
+            code = heard
+        else:
+            code = page
+        if code in allowed and code != page:
+            logger.info(f"/api/voice: reply in {code} (page={page} heard={heard or None} script={script})")
+            return {**body, "lang": code}
+    except Exception as e:  # noqa: BLE001 - the page's language is always a safe answer
+        logger.warning(f"reply_language failed: {e}")
+    return body
+
+
+def detect_spoken_language(data: bytes, content_type: str) -> str | None:
+    """Which language a voice note is in (app code), from Whisper's own language detection; None if unsure."""
+    import requests
+
+    key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not key or not data:
+        return None
+    ctype = (content_type or "audio/ogg").split(";")[0].strip().lower()
+    try:
+        resp = requests.post(OPENAI_TRANSCRIBE_URL, data={"model": "whisper-1", "response_format": "verbose_json"},
+                             files={"file": (f"voice{AUDIO_EXTS.get(ctype, '.ogg')}", data, ctype)},
+                             headers={"Authorization": f"Bearer {key}", "User-Agent": USER_AGENT}, timeout=30)
+        if resp.status_code != 200:
+            logger.warning(f"Spoken-language detection HTTP {resp.status_code}")
+            return None
+        name = str(resp.json().get("language") or "").strip().lower()
+        return _WHISPER_LANG_NAMES.get(name) or (name if len(name) == 2 else None)
+    except Exception as e:  # noqa: BLE001
+        logger.warning(f"Spoken-language detection failed: {type(e).__name__}")
+        return None
+
+
 def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> str | None:
     """A voice note -> text with the app's OpenAI speech-to-text; None without a key or on failure.
     lang None lets the model detect the language (a farmer's first voice note)."""
@@ -970,6 +1045,26 @@ def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> 
     openai_key = os.getenv("OPENAI_API_KEY", "").strip()
     if not openai_key or not data:
         return None
+    detected = None
+    if not lang:
+        # No language chosen: transcribe without a hint, then read the language from the script it came out in
+        # (Kannada letters = Kannada). Devanagari could be Hindi, Marathi or Chhattisgarhi, so only then ask
+        # Whisper which one. A wrong guess never forces the words into another language this way.
+        free = transcribe_audio_bytes(data, content_type, "auto")
+        if free:
+            from utils.whatsapp_bot import script_lang
+
+            code = script_lang(free)
+            detected = detect_spoken_language(data, content_type) if code == "hi" else code
+            if code == "hi" and detected not in ("hi", "mr"):
+                detected = "hi"
+            free.lang = detected
+            logger.info(f"WhatsApp voice note: script={code} detected={detected} chars={len(free)}")
+            return free
+        detected = detect_spoken_language(data, content_type)
+        lang = detected
+    if lang == "auto":
+        lang = None
     form = {"model": os.getenv("OPENAI_TRANSCRIBE_MODEL", "").strip() or "gpt-4o-mini-transcribe",
             "response_format": "json"}
     if lang:
@@ -988,10 +1083,21 @@ def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> 
                              headers={"Authorization": f"Bearer {openai_key}", "User-Agent": USER_AGENT},
                              timeout=30)
         if resp.status_code != 200:
-            logger.error(f"WhatsApp transcription HTTP {resp.status_code}")
+            err = ""
+            try:
+                err = str((resp.json().get("error") or {}).get("message") or "")[:160]
+            except Exception:  # noqa: BLE001
+                pass
+            logger.error(f"WhatsApp transcription HTTP {resp.status_code} (hint={form.get('language')}): {err}")
+            if form.get("language"):  # a hint the model refused: try once more without it
+                return transcribe_audio_bytes(data, content_type, "auto")
             return None
         heard = str(resp.json().get("text") or "").strip()
-        return None if not heard or _echo_of_hint(heard, form.get("prompt")) else heard
+        if not heard or _echo_of_hint(heard, form.get("prompt")):
+            return None
+        out = Heard(heard)
+        out.lang = lang
+        return out
     except Exception as e:  # noqa: BLE001
         logger.error(f"WhatsApp transcription failed: {type(e).__name__}")
         return None
@@ -1235,6 +1341,9 @@ def create_app(
         data = await audio.read()
         if not data:
             return {"error": "empty_audio"}
+        if lang == "auto":
+            got = await asyncio.to_thread(transcribe_audio_bytes, data, audio.content_type or "audio/webm", None)
+            return {"text": str(got or ""), "lang": getattr(got, "lang", None)} if got else {"error": "not_heard"}
 
         whisper_lang = "en"
         script_hint = ""  # the language's own name in its script: keeps e.g. Kannada out of Telugu letters
@@ -1296,6 +1405,24 @@ def create_app(
         stt_model = (os.getenv("OPENAI_TRANSCRIBE_MODEL", "").strip() or "gpt-4o-mini-transcribe") if stt else None
         return {"stt": stt, "llm": llm, "tts": True, "stt_model": stt_model, "llm_model": llm_model}
 
+    @app.get("/call/{number}")
+    def call_page(number: str):
+        """One tap from a WhatsApp message to the phone's call screen with the helpline typed in.
+        Only the app's own helplines: never a dialer for any number a link names."""
+        from fastapi.responses import HTMLResponse, PlainTextResponse
+        num = re.sub(r"[^0-9]", "", number or "")
+        name = CALLABLE.get(num)
+        if not name:
+            return PlainTextResponse("Unknown helpline", status_code=404)
+        shown = {"18001801551": "1800-180-1551", "18008914416": "1-800-891-4416"}.get(num, num)
+        html = f"""<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Call {shown}</title>
+<style>body{{font-family:system-ui,sans-serif;background:#f4f1e8;color:#1d2b1f;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center}}
+a{{display:block;background:#1d6b3a;color:#fff;text-decoration:none;font-size:28px;font-weight:700;padding:22px 34px;border-radius:14px;margin:18px}}p{{font-size:18px;margin:6px}}</style>
+</head><body><main><p>{name}</p><a href="tel:{num}">📞 {shown}</a><p>कॉल करने के लिए दबाइए · Tap to call</p></main>
+<script>location.href="tel:{num}";</script></body></html>"""
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
     @app.get("/api/fallbacks")
     def fallbacks():
         """Every layer's backup chain and which link is live right now (docs/FALLBACKS.md). No network calls."""
@@ -1336,10 +1463,13 @@ def create_app(
                   "Open-Meteo forecast"),
             layer("Place", ["Picked or spoken district", "Village lookup (Open-Meteo geocoder, 10 states)",
                             "Ask for the district once"], "Picked or spoken district"),
-            layer("Leaf check", ["AI plant check (gpt-4o-mini, low detail)", "Colour rules"],
-                  "AI plant check" if openai_key else "Colour rules"),
-            layer("Disease", ["On-device image model", "AI vision when unsure", "Say 'not sure' + send a clearer photo / KVK"],
-                  str(vision)),
+            layer("Leaf check", ["GPT-4o-mini vision: is it a leaf, which crop", "Colour rules"],
+                  "GPT-4o-mini vision" if openai_key else "Colour rules"),
+            layer("Disease", ["Our fine-tuned ViT (54 crop-disease classes, on our server)",
+                              "GPT-4o-mini vision second look (ViT unsure, or the crops disagree)",
+                              "Say 'not sure' + send a clearer photo / KVK"],
+                  "Our fine-tuned ViT + GPT-4o-mini cross-check" if str(vision) in ("vit", "efficientnet_b4") and openai_key
+                  else ("Our fine-tuned ViT" if str(vision) in ("vit", "efficientnet_b4") else str(vision))),
             layer("Voice reply", ["gTTS", "OpenAI speech", "Text on screen"],
                   {"gtts": "gTTS", "openai": "OpenAI speech", "text_only": "Text on screen"}.get(
                       _FALLBACK_STATE.get("tts_last", "gtts"), "gTTS")),
@@ -1375,6 +1505,13 @@ def create_app(
             body = {}
         if not isinstance(body, dict):
             body = {}
+        body = reply_language(body)
+        if body.get("_once_only"):  # "reply in Kannada" and nothing else: say OK in Kannada
+            lang = body["lang"]
+            msg = importlib.import_module("utils.whatsapp_bot").ONCE_TEXT.get(lang) or ""
+            return jsonable({"reply": msg, "audio": await asyncio.to_thread(_voice_audio, msg, lang),
+                             "intent": "language", "need": None, "card": None, "goto": None, "ai": False,
+                             "context": body.get("context") or {}, "slots": {}, "lang": lang})
         try:
             out = await asyncio.to_thread(voice_turn, body, stream_fn,
                                           min(VOICE_DIAGNOSE_TIMEOUT_S, pipeline_timeout))

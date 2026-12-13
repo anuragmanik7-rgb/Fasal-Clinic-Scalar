@@ -141,7 +141,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     bargeRef.current = null;
   };
   const play = useCallback(
-    (m: AssistantMsg, after?: () => void) => {
+    (m: AssistantMsg, after?: () => void, onBlocked?: () => void) => {
       stopSpeaking();
       stopBarge();
       setSpeaking(m.id);
@@ -171,7 +171,16 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
         a.onpause = () => !a.ended && a.currentTime > 0 && finish(false); // stopped by the farmer
         a.onerror = fallback;
         a.src = m.audio;
-        a.play().catch(fallback);
+        a.play().catch((e: unknown) => {
+          // the browser won't play sound before the first tap (autoplay rule): don't wait on a voice
+          // that can't speak, listen straight away; the words are on screen
+          if (onBlocked && (e as { name?: string })?.name === "NotAllowedError") {
+            ended = true;
+            stopBarge();
+            setSpeaking((cur) => (cur === m.id ? null : cur));
+            onBlocked();
+          } else fallback();
+        });
       } else speakText(m.text, lang, done);
     },
     [lang],
@@ -189,7 +198,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
       .slice(-HISTORY_TURNS)
       .map((m) => ({ role: m.role, content: m.text }));
 
-  const ask = async (shown: string, opts?: { send?: string; context?: Partial<VoiceContext> }) => {
+  const ask = async (shown: string, opts?: { send?: string; context?: Partial<VoiceContext>; heardLang?: string }) => {
     const text = (opts?.send ?? shown).trim();
     if (!text) return;
     silence();
@@ -207,7 +216,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     const t0 = performance.now();
     try {
       const r = await backend.voice(
-        { text, lang, state: place.state || undefined, district: place.district || undefined, context, history: turns },
+        { text, lang, heard_lang: opts?.heardLang, state: place.state || undefined, district: place.district || undefined, context, history: turns },
         ctrl.signal,
       );
       if (ctrl.signal.aborted) return;
@@ -280,10 +289,10 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     mode,
     meterRef,
     onInterim: setInterim,
-    onText: (s) => {
+    onText: (s, heard) => {
       setInterim("");
       repromptRef.current = 0;
-      void ask(s);
+      void ask(s, { heardLang: heard });
     },
     onNothing: () => {
       if (!handsFreeRef.current || !activeRef.current || distressRef.current) return;
@@ -370,7 +379,7 @@ export function AskSection({ active, headingRef, place, onPlace, onFix, dockOffs
     const w = await fetchWelcome(lang);
     const m: AssistantMsg = { id: wid, role: "assistant", text: w?.text || t("vs_welcome"), audio: w?.audio ?? null, intent: "chat" };
     setMsgs((ms) => ms.map((x) => (x.id === wid ? m : x)));
-    play(m, () => void sayStorm(() => listenAgain.current()));
+    play(m, () => void sayStorm(() => listenAgain.current()), () => listenAgain.current());
   };
   // a question or mic tap handed over from another tab
   const seedN = seed?.n;
@@ -883,6 +892,9 @@ function AssistantBubble(props: {
           <Camera className="size-6" aria-hidden="true" />
           <span>{t("photo_cta")}</span>
         </button>
+      )}
+      {last && m.need === "photo" && m.intent !== "loss" && (
+        <p className="mt-2 text-[15px] leading-snug text-ink-soft">{t("leaf_crops")}</p>
       )}
 
       {m.goto && !cardIsGoto && GOTO_LABEL[m.goto] && (

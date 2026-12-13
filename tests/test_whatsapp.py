@@ -73,19 +73,26 @@ def test_language_command_and_greeting():
     assert wa.is_greeting("Hi!") and wa.is_greeting("नमस्ते") and not wa.is_greeting("hi will it rain")
 
 
+def answers(box):
+    """What was sent, without the instant "please wait" message."""
+    return [m for m in box.sent if not (m.get("body") or "").startswith("⏳")]
+
+
 def test_voice_note_is_transcribed_answered_and_voiced():
     box = Box()
     out = run(form(NumMedia="1", MediaContentType0="audio/ogg", MediaUrl0="https://api.twilio.com/m/1"), box)
     assert out["kind"] == "weather" and out["audio"]
     assert box.asked[0]["lang"] == "hi" and "बारिश" in box.asked[0]["text"]
-    assert box.sent[0]["body"].startswith("🎙️") and "answer in hi" in box.sent[0]["body"]
-    assert box.sent[1]["media"] == "https://example.run.app/files/voice_x.mp3"
+    assert box.sent[0]["body"].startswith("⏳") and "30–50" in box.sent[0]["body"]  # the farmer knows we are on it
+    sent = answers(box)
+    assert sent[0]["body"].startswith("🎙️") and "answer in hi" in sent[0]["body"]
+    assert sent[1]["media"] == "https://example.run.app/files/voice_x.mp3"
 
 
 def test_memory_keeps_language_context_and_history():
     box, mem = Box(), wa.Memory()
     run(form(Body="मराठी", sid="SM1"), box, mem)
-    assert box.sent[-1]["body"].startswith("🌾")
+    assert box.sent[-1]["body"].startswith("👍")
     run(form(Body="उद्या पाऊस पडेल का?", sid="SM2"), box, mem)
     assert box.asked[-1]["lang"] == "mr"
     run(form(Body="आणि पाणी कधी द्यायचे?", sid="SM3"), box, mem)
@@ -103,8 +110,9 @@ def test_photo_goes_to_the_diagnosis_pipeline():
     box = Box()
     out = run(form(NumMedia="1", MediaContentType0="image/jpeg", MediaUrl0="https://api.twilio.com/m/2"), box,
               download=lambda url: (b"\xff\xd8fake", "image/jpeg"))
-    assert out["kind"] == "photo" and box.sent[0]["body"] == "leaf blast"
-    assert box.sent[1]["media"].endswith("/files/voice_p.mp3") and not box.asked
+    sent = answers(box)
+    assert out["kind"] == "photo" and sent[0]["body"].startswith("leaf blast")
+    assert sent[1]["media"].endswith("/files/voice_p.mp3") and not box.asked
 
 
 def test_unheard_voice_note_asks_again():
@@ -146,3 +154,92 @@ def test_route_rejects_bad_signature_and_accepts_good(monkeypatch):
     sig = wa.signature_for("https://example.run.app/api/whatsapp", data, FAKE_TOKEN)
     r = client.post("/api/whatsapp", data=data, headers={"X-Twilio-Signature": sig})
     assert r.status_code == 200 and "<Response>" in r.text and calls and calls[0]["Body"] == "hi"
+
+
+def test_voice_reply_follows_the_language_spoken():
+    """Last chat in Hindi, then a Kannada voice note: heard without a Hindi hint, answered (and voiced) in Kannada."""
+    box, mem, hints = Box(), wa.Memory(), []
+
+    def hear(data, ctype, lang):
+        hints.append(lang)
+        return "ನಾಳೆ ಮಳೆ ಬರುತ್ತಾ?"
+
+    run(form(Body="कल बारिश होगी?", sid="L1"), box, mem)
+    assert box.asked[-1]["lang"] == "hi"
+    run(form(NumMedia="1", MediaContentType0="audio/ogg", MediaUrl0="https://api.twilio.com/m/2", sid="L2"),
+        box, mem, transcribe=hear)
+    assert hints == [None] and box.asked[-1]["lang"] == "kn"
+
+
+def test_a_language_asked_for_covers_one_reply_only():
+    """'Reply in Tamil' covers the next answer only; after that replies follow the language spoken again."""
+    box, mem, hints = Box(), wa.Memory(), []
+
+    def hear(data, ctype, lang):
+        hints.append(lang)
+        return "कल बारिश होगी?"
+
+    out = run(form(Body="तमिल में बोलो", sid="T1"), box, mem)
+    assert out["kind"] == "language" and out["lang"] == "ta" and box.sent[-1]["body"].startswith("👍")
+    voice = dict(NumMedia="1", MediaContentType0="audio/ogg", MediaUrl0="https://api.twilio.com/m/3")
+    run(form(sid="T2", **voice), box, mem, transcribe=hear)
+    assert hints == [None] and box.asked[-1]["lang"] == "ta"  # the one reply asked for
+    run(form(sid="T3", **voice), box, mem, transcribe=hear)
+    assert box.asked[-1]["lang"] == "hi"  # back to the language spoken
+    # a request inside a question answers that question in it, and only that one
+    run(form(Body="कन्नड़ में बताओ धान का भाव क्या है", sid="T4"), box, mem)
+    assert box.asked[-1]["lang"] == "kn"
+    run(form(Body="धान का भाव क्या है", sid="T5"), box, mem)
+    assert box.asked[-1]["lang"] == "hi"
+
+
+def test_each_voice_note_is_answered_in_the_language_it_was_spoken_in():
+    """Kannada, then Chhattisgarhi, then Tamil: each reply follows that voice note, nothing sticks."""
+    from web.server import Heard
+    box, mem = Box(), wa.Memory()
+    said = iter([("ನಾಳೆ ಮಳೆ ಬರುತ್ತಾ?", "kn"), ("काली पानी गिरही का? मोर धान बर बता", "hi"),
+                 ("நாளை மழை வருமா?", "ta")])
+
+    def hear(data, ctype, lang):
+        text, code = next(said)
+        h = Heard(text)
+        h.lang = code
+        return h
+
+    voice = dict(NumMedia="1", MediaContentType0="audio/ogg", MediaUrl0="https://api.twilio.com/m/5")
+    got = []
+    for sid in ("C1", "C2", "C3"):
+        run(form(sid=sid, **voice), box, mem, transcribe=hear)
+        got.append(box.asked[-1]["lang"])
+    assert got == ["kn", "hne", "ta"]
+    waits = [m["body"] for m in box.sent if (m.get("body") or "").startswith("⏳")]
+    assert len(waits) == 3 and "ಸೆಕೆಂಡ್" in waits[0] and "लगही" in waits[1]
+
+
+def test_voice_reply_uses_the_detected_spoken_language():
+    """Marathi heard (Devanagari, like Hindi): the speech model's language decides, not the letters."""
+    from web.server import Heard
+    box, mem = Box(), wa.Memory()
+
+    def hear(data, ctype, lang):
+        h = Heard("उद्या पाऊस पडेल का?")
+        h.lang = "mr"
+        return h
+
+    run(form(Body="कल बारिश होगी?", sid="M1"), box, mem)
+    run(form(NumMedia="1", MediaContentType0="audio/ogg", MediaUrl0="https://api.twilio.com/m/4", sid="M2"),
+        box, mem, transcribe=hear)
+    assert box.asked[-1]["lang"] == "mr"
+
+
+def test_website_reply_follows_the_language_spoken_or_asked_for():
+    from web.server import reply_language
+    assert reply_language({"text": "ನಾಳೆ ಮಳೆ ಬರುತ್ತಾ?", "lang": "hi"})["lang"] == "kn"  # typed in Kannada
+    assert reply_language({"text": "will it rain", "lang": "hi", "heard_lang": "ta"})["lang"] == "ta"  # spoken
+    assert reply_language({"text": "dhaan ka bhav", "lang": "hi"})["lang"] == "hi"  # Hinglish typed
+    assert reply_language({"text": "धान का भाव", "lang": "hne"})["lang"] == "hne"  # page dialect stands
+    assert reply_language({"text": "उद्या पाऊस पडेल का?", "lang": "hi"})["lang"] == "mr"
+    assert reply_language({"text": "काली पानी गिरही का?", "lang": "hi"})["lang"] == "hne"
+    asked = reply_language({"text": "कन्नड़ में बताओ धान का भाव", "lang": "hi"})
+    assert asked["lang"] == "kn" and not asked["_once_only"]
+    assert reply_language({"text": "reply in Tamil", "lang": "hi"})["_once_only"]
