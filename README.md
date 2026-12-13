@@ -161,7 +161,7 @@ web/frontend/      React app: Ask (voice), Crop check, Weather & water, Sell or 
 models/checkpoints/vit_crop_disease/   the fine-tuned ViT (54 classes)
 compliance/        banned pesticides (CIB&RC), MRL limits, safe alternatives
 docs/              architecture PDF, EVAL, FALLBACKS, MODEL, VOICE_API, MARKET_AND_LOSS, WEATHER_AND_WATER
-tests/             287 tests: voice, market, live prices, crop loss, weather, web, WhatsApp, compliance
+tests/             306 tests: voice, market, live prices, crop loss, weather, web, WhatsApp, compliance
 ```
 
 ---

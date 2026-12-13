@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-NOTIFY_EVERY_S = 6 * 3600          # tell a blocked number at most once every 6 hours
+NOTIFY_WINDOW_S, NOTIFY_LIMIT = 3600, 10  # a blocked number is told up to 10 times an hour, then silence
 MAX_NUMBERS = 5000
 FAIL_WINDOW_S, FAIL_LIMIT = 600, 10  # wrong PINs: at most 10 in 10 minutes, then the admin panel waits
 
@@ -59,7 +59,7 @@ class Access:
         self._path = path
         self.enabled = False
         self.numbers: set[str] = set()
-        self._notified: dict[str, float] = {}
+        self._notified: dict[str, list[float]] = {}
         self._fails: list[float] = []
         self._load()
 
@@ -96,10 +96,11 @@ class Access:
         now = time.time() if now is None else now
         key = normalize(sender) or sender
         with self._lock:
-            last = self._notified.get(key)
-            if last is not None and now - last < NOTIFY_EVERY_S:
+            recent = [t for t in self._notified.get(key, []) if now - t < NOTIFY_WINDOW_S]
+            if len(recent) >= NOTIFY_LIMIT:
+                self._notified[key] = recent
                 return False
-            self._notified[key] = now
+            self._notified[key] = recent + [now]
             if len(self._notified) > 20000:
                 self._notified.clear()
             return True

@@ -1037,6 +1037,43 @@ def detect_spoken_language(data: bytes, content_type: str) -> str | None:
         return None
 
 
+# Words farmers say that a speech model does not expect (like Wispr's personal dictionary), passed as
+# the transcription prompt so "dhan", "mandi bhav" or "PMFBY" are not heard as everyday words.
+# FASAL_STT_VOCAB=0 turns it off without a rebuild.
+FARM_VOCAB = {
+    "en": ("Farmer asking Fasal Clinic about paddy, wheat, maize, cotton, soybean, tomato, onion, potato, "
+           "mandi price, MSP, pest, leaf disease, yellow leaves, spray, urea, DAP, rain, weather, irrigation, "
+           "crop loss, PMFBY insurance, Raipur, Chhattisgarh."),
+    "hi": ("किसान का सवाल: धान, गेहूं, मक्का, कपास, सोयाबीन, टमाटर, प्याज, आलू, मंडी भाव, एमएसपी, कीड़ा, रोग, "
+           "पत्ते पीले, दवा का छिड़काव, यूरिया, डीएपी, बारिश, मौसम, सिंचाई, फसल नुकसान, फसल बीमा, रायपुर।"),
+}
+FARM_VOCAB["auto"] = FARM_VOCAB["hi"] + " " + FARM_VOCAB["en"]
+FARM_VOCAB["mr"] = FARM_VOCAB["hne"] = FARM_VOCAB["hi"]
+
+
+def farm_vocab(lang: str | None) -> str:
+    """The farm word list for a transcription language ('' when off or for other languages)."""
+    if os.getenv("FASAL_STT_VOCAB", "1").strip() in ("0", "false", "off"):
+        return ""
+    return FARM_VOCAB.get(lang or "auto", "")
+
+
+def _echo_of_vocab(text: str, vocab: str) -> bool:
+    """Silence can come back as a piece of the word list itself: nothing was said. A short real answer
+    ("धान", "paddy") is kept; only a long run copied from the list counts as an echo."""
+    t = re.sub(r"[\W_]+", "", text.lower())
+    v = re.sub(r"[\W_]+", "", (vocab or "").lower())
+    return bool(t) and bool(v) and len(t) >= 15 and t in v
+
+
+def urdu_script(text: Any) -> bool:
+    """True when most of a transcript's letters are Arabic-script (Urdu): the speech model's way of
+    writing spoken Hindi when it was not told the language. The app never answers in Urdu script."""
+    letters = [ch for ch in str(text or "") if ch.isalpha()]
+    arabic = sum(1 for ch in letters if "\u0600" <= ch <= "\u06ff" or "\u0750" <= ch <= "\u077f")
+    return bool(letters) and arabic * 2 > len(letters)
+
+
 def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> str | None:
     """A voice note -> text with the app's OpenAI speech-to-text; None without a key or on failure.
     lang None lets the model detect the language (a farmer's first voice note)."""
@@ -1051,6 +1088,11 @@ def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> 
         # (Kannada letters = Kannada). Devanagari could be Hindi, Marathi or Chhattisgarhi, so only then ask
         # Whisper which one. A wrong guess never forces the words into another language this way.
         free = transcribe_audio_bytes(data, content_type, "auto")
+        if free and urdu_script(free):
+            # Spoken Hindi written in Urdu letters ("کب بجے"): write it again in Devanagari ("कब बजे")
+            again = transcribe_audio_bytes(data, content_type, "hi")
+            logger.info(f"Transcript came out in Urdu script; Hindi retry {'worked' if again and not urdu_script(again) else 'failed'}")
+            free = again if again and not urdu_script(again) else None
         if free:
             from utils.whatsapp_bot import script_lang
 
@@ -1067,6 +1109,7 @@ def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> 
         lang = None
     form = {"model": os.getenv("OPENAI_TRANSCRIBE_MODEL", "").strip() or "gpt-4o-mini-transcribe",
             "response_format": "json"}
+    vocab = farm_vocab(lang)
     if lang:
         try:
             info = importlib.import_module("utils.i18n").get_language(lang) or {}
@@ -1076,6 +1119,9 @@ def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> 
             form["language"] = info["whisper"]
         if lang != "en" and info.get("native"):
             form["prompt"] = str(info["native"])
+    lang_hint = form.get("prompt")  # the language's own name: silence can come back as just that word
+    if vocab:
+        form["prompt"] = f"{form['prompt']}. {vocab}" if form.get("prompt") else vocab
     ctype = (content_type or "audio/ogg").split(";")[0].strip().lower()
     try:
         resp = requests.post(OPENAI_TRANSCRIBE_URL, data=form,
@@ -1093,7 +1139,7 @@ def transcribe_audio_bytes(data: bytes, content_type: str, lang: str | None) -> 
                 return transcribe_audio_bytes(data, content_type, "auto")
             return None
         heard = str(resp.json().get("text") or "").strip()
-        if not heard or _echo_of_hint(heard, form.get("prompt")):
+        if not heard or _echo_of_hint(heard, lang_hint) or _echo_of_vocab(heard, vocab):
             return None
         out = Heard(heard)
         out.lang = lang
@@ -1385,6 +1431,13 @@ def create_app(
             logger.error(f"OpenAI transcription failed: {e}")
             return {"error": "failed"}  # details stay in the server log
         text_out = str(result.get("text") or "").strip()
+        if text_out and urdu_script(text_out):
+            # Hindi heard but written in Urdu letters: transcribe again as Hindi, in Devanagari
+            again = await asyncio.to_thread(transcribe_audio_bytes, data, content_type, "hi")
+            logger.info(f"Transcript came out in Urdu script; Hindi retry {'worked' if again and not urdu_script(again) else 'failed'}")
+            if not again or urdu_script(again):
+                return {"error": "empty"}
+            return {"text": str(again), "lang": "hi"}
         if not text_out or _echo_of_hint(text_out, script_hint):
             return {"error": "empty"}
         logger.info(f"OpenAI {stt_model} transcribed {len(text_out)} chars (lang={whisper_lang or 'auto'})")

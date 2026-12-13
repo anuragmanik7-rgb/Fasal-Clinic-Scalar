@@ -343,6 +343,88 @@ def match_place(value: Any, locations: dict[str, list[str]] | None = None) -> tu
 
 
 # ── Rules ────────────────────────────────────────────────────────────────────
+def _edit_distance(a: str, b: str, cap: int = 3) -> int:
+    """Levenshtein distance, stopping early once every path is past `cap`."""
+    if abs(len(a) - len(b)) > cap:
+        return cap + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        if min(cur) > cap:
+            return cap + 1
+        prev = cur
+    return prev[-1]
+
+
+# Single-word keywords long enough to compare loosely (short ones like "help", "दर" would match noise)
+_FUZZY_LEX = [(label, parts[0][0], parts[0][1]) for label, parts, _n in _INTENT_LEX
+              if label != "chat" and len(parts) == 1 and len(parts[0][0]) >= 5]
+_FUZZY_CROPS = [(label, parts[0][0], parts[0][1]) for label, parts, _n in _CROP_LEX
+                if len(parts) == 1 and len(parts[0][0]) >= 4]
+# Greetings and fillers are never a misheard farm word
+_NOT_FUZZY = frozenset(tokens("hello hi hey hallo helo thanks thank okay ok namaste namaskar haan nahi yes no please sorry"))
+
+
+def _near(tok: str, lexicon: list) -> tuple[int, str] | None:
+    """(distance, label) of the closest lexicon word to one token: one letter off for words of up to
+    6 letters, two for longer; None when nothing is that close."""
+    best: tuple[int, str] | None = None
+    for label, word, prefix in lexicon:
+        allowed = 1 if len(word) <= 6 else 2
+        if prefix:  # a stem ("price*"): compare with the token's start, give or take one letter
+            cands = {tok[:n] for n in (len(word) - 1, len(word), len(word) + 1) if 0 < n <= len(tok)}
+        else:
+            cands = {tok}
+        d = min((_edit_distance(c, word, allowed) for c in cands), default=allowed + 1)
+        if d <= allowed and (best is None or d < best[0]):
+            best = (d, label)
+    return best
+
+
+def fuzzy_crop(text: str) -> str | None:
+    """A crop name the speech-to-text misheard ("padi", "wheet", "tamatar" spelt oddly), else None."""
+    for tok in tokens(text):
+        if len(tok) >= 4 and tok not in _NOT_FUZZY:
+            hit = _near(tok, _FUZZY_CROPS)
+            if hit:
+                return hit[1]
+    return None
+
+
+def fuzzy_intent(text: str, skip_words: set[str] | None = None) -> str | None:
+    """The intent of near-miss keywords when the speech-to-text misheard a word ("prise", "barsh",
+    "wheather", "mandee"): one letter off for words of 4-6 letters, two for longer. The intent with
+    the most near hits wins (TIE_ORDER on a tie); None when nothing is close."""
+    counts: dict[str, int] = {}
+    for tok in tokens(text):
+        if len(tok) < 4 or tok in _NOT_FUZZY or (skip_words and tok in skip_words):
+            continue
+        best = _near(tok, _FUZZY_LEX)
+        if best:
+            counts[best[1]] = counts.get(best[1], 0) + 1
+    if not counts:
+        return None
+    top = max(counts.values())
+    return next((k for k in TIE_ORDER if counts.get(k) == top), None)
+
+
+def keyword_guess(text: str, rules: dict[str, Any]) -> str | None:
+    """Best guess at what the farmer meant when neither the exact keywords nor the AI could tell:
+    near-miss keywords first; else a crop alone is most often a price question, and a place alone
+    a weather question. None when there is nothing to go on."""
+    used = {t for t in tokens(" ".join(str(v) for v in (rules.get("crop"), rules.get("district"), rules.get("state")) if v))}
+    hit = fuzzy_intent(text, skip_words=used)
+    if hit:
+        return hit
+    if rules.get("crop"):
+        return "market"
+    if rules.get("district") or rules.get("state"):
+        return "weather"
+    return None
+
+
 def rule_parse(text: str, locations: dict[str, list[str]] | None = None) -> dict[str, Any]:
     """Keyword rules: {"intent": str | None, "crop", "state", "district", "problem", "rest"} from one
     transcript ("rest": how many words were neither crop nor place, so a bare "धान" has 0)."""
@@ -637,6 +719,17 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
     bare = rules.get("rest", 0) <= 2  # "धान", "धान की फसल", "रायपुर जिला": an answer, not a new question
     if answers_prev and last in CONTINUABLE and (intent in (None, "unclear") or (intent == "chat" and bare)):
         intent = last  # "धान" after "कौन सी फसल?" continues the market question
+    guessed = False
+    if text_s and not found.get("crop"):
+        found["crop"] = rules["crop"] = fuzzy_crop(text_s)  # "prise of padi": paddy, misheard
+    if text_s and intent in (None, "unclear"):
+        # Garbled or half-heard speech: guess from near-miss keywords, or the crop or place it named
+        guess = keyword_guess(text_s, rules)
+        if guess:
+            intent, guessed = guess, True
+            if guess == "diagnose" and not found.get("problem"):
+                found["problem"] = " ".join(text_s.split()[:12])[:80] or None
+            logger.info(f"Voice intent guessed from keywords: {guess}")
     if not intent or not text_s:
         intent = "unclear"
 
@@ -656,7 +749,7 @@ def understand(text: Any, lang: str = "en", *, state: Any = None, district: Any 
     if also == intent or need is not None or needs_for(also or "", crop_key, st, dist) is not None:
         also = None
     return {"intent": intent, "slots": slots, "need": need, "context": new_ctx, "ai": ai, "distress": distress,
-            "also": also}
+            "also": also, "guessed": guessed}
 
 
 __all__ = ["INTENTS", "CROP_KEYS", "understand", "rule_parse", "llm_parse", "parse_llm_json", "validate_llm",

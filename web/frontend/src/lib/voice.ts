@@ -11,7 +11,8 @@ export type MicPhase = "idle" | "listening" | "busy";
 export type MicError = "no_key" | "blocked" | "nothing" | "failed";
 
 /** Silence after speech that ends a recording, and the limits around it. */
-const SILENCE_MS = 1200;
+const SILENCE_MS = 2200; // a farmer's pause mid-sentence must not end the recording
+const MIN_LISTEN_MS = 3000; // never end on silence in the first 3 s
 const NO_SPEECH_MS = 7000;
 const MAX_MS = 25000;
 
@@ -120,7 +121,9 @@ export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRe
   const startServer = useCallback(async () => {
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      // No browser noise suppression: laptop mic arrays already clean the sound, and doing it twice mutes quiet
+      // speech. The speech-to-text model copes with background noise itself.
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
     } catch (e) {
       setError((e as DOMException)?.name === "NotAllowedError" ? "blocked" : "failed");
       return;
@@ -162,14 +165,14 @@ export function useSpeechInput({ lang, backend, mode, onText, onInterim, meterRe
           const thr = Math.max(0.018, floor * 2.6);
           if (rms > thr) {
             loudRun++;
-            if (loudRun >= 3) heard = true; // ~150 ms of voice, not a click
+            if (loudRun >= 6) heard = true; // ~300 ms of voice, not a click or a bump
             lastLoud = now;
           } else {
             loudRun = 0;
             floor = floor * 0.94 + rms * 0.06;
           }
           meterRef?.current?.style.setProperty("--level", Math.min(1, rms / 0.12).toFixed(3));
-          if (heard && now - lastLoud > SILENCE_MS) finish();
+          if (heard && now - lastLoud > SILENCE_MS && now - t0 > MIN_LISTEN_MS) finish();
           else if (!heard && now - t0 > NO_SPEECH_MS) {
             silentEnd = true;
             finish();

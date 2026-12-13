@@ -34,9 +34,10 @@ def test_gate_off_allows_all_on_allows_only_listed():
 
 def test_blocked_number_is_told_at_most_every_6_hours():
     g = wa_access.Access()
-    assert g.should_notify("whatsapp:+91888", now=1000)
-    assert not g.should_notify("whatsapp:+91888", now=2000)
-    assert g.should_notify("whatsapp:+91888", now=1000 + wa_access.NOTIFY_EVERY_S + 1)
+    for i in range(wa_access.NOTIFY_LIMIT):  # told on each of the first 10 messages in an hour
+        assert g.should_notify("whatsapp:+91888", now=1000 + i)
+    assert not g.should_notify("whatsapp:+91888", now=2000)  # the 11th in that hour gets no reply
+    assert g.should_notify("whatsapp:+91888", now=1000 + wa_access.NOTIFY_WINDOW_S + 1)
 
 
 def test_wrong_pins_lock_the_panel():
@@ -102,7 +103,8 @@ def test_webhook_blocks_unlisted_numbers_when_on(client, monkeypatch):
     wa_access.ACCESS.add("9000000002")
     assert post("whatsapp:+919000000001", "S2").status_code == 200 and len(handled) == 1  # blocked
     assert sent and "registered members" in sent[0][1] and "14416" in sent[0][1]
-    post("whatsapp:+919000000001", "S3")
-    assert len(sent) == 1  # told once, not on every message
+    for i in range(wa_access.NOTIFY_LIMIT + 2):
+        post("whatsapp:+919000000001", f"S{3 + i}")
+    assert len(sent) == wa_access.NOTIFY_LIMIT  # told on up to 10 messages an hour, then silence
     post("whatsapp:+919000000002", "S4")
     assert len(handled) == 2  # a listed number gets through
