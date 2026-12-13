@@ -19,6 +19,7 @@ import logging
 import os
 import re
 import threading
+import time
 from collections import OrderedDict
 from typing import Any, Callable
 
@@ -178,6 +179,14 @@ def is_greeting(text: str) -> bool:
 
 
 # ── Per-farmer memory ──────────────────────────────────────────────────────
+MEDIA_RETRY_WAITS_S = (0, 1.5, 3.0)
+# WhatsApp cannot attach a voice note to a photo: a photo and the voice note or text sent just before or after it
+# are one question about the same leaf
+PHOTO_PAIR_S = 30  # seconds: only a photo and a voice note sent together are one question
+# a follow-up about these is not about the photo
+NOT_PHOTO_INTENTS = {"market", "weather", "water", "loss", "helpline"}
+
+
 class Memory:
     def __init__(self, size: int = MEMORY_SIZE) -> None:
         self._d: OrderedDict[str, dict[str, Any]] = OrderedDict()
@@ -222,13 +231,23 @@ def download_media(url: str) -> tuple[bytes, str] | None:
     creds = credentials()
     if not creds or not url.startswith("https://"):
         return None
-    try:
-        resp = requests.get(url, auth=creds, timeout=30, allow_redirects=True)
-    except Exception as e:  # noqa: BLE001
-        logger.warning(f"WhatsApp media download failed: {type(e).__name__}")
-        return None
-    if resp.status_code != 200 or not resp.content or len(resp.content) > MAX_MEDIA_BYTES:
+    import time
+
+    resp = None
+    for wait in MEDIA_RETRY_WAITS_S:  # the file is sometimes not ready the moment the message arrives (HTTP 404)
+        if wait:
+            time.sleep(wait)
+        try:
+            resp = requests.get(url, auth=creds, timeout=30, allow_redirects=True)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"WhatsApp media download failed: {type(e).__name__}")
+            continue
+        if resp.status_code == 200 and resp.content:
+            break
         logger.warning(f"WhatsApp media download HTTP {resp.status_code}, {len(resp.content or b'')} bytes")
+        if resp.status_code not in (404, 429) and resp.status_code < 500:
+            return None
+    if resp is None or resp.status_code != 200 or not resp.content or len(resp.content) > MAX_MEDIA_BYTES:
         return None
     return resp.content, (resp.headers.get("Content-Type") or "").split(";")[0].strip().lower()
 
@@ -324,6 +343,19 @@ KCC_WORD = {"en": "Kisan Call Centre", "hi": "किसान कॉल से�
             "kn": "ಕಿಸಾನ್ ಕಾಲ್ ಸೆಂಟರ್", "te": "కిసాన్ కాల్ సెంటర్", "ta": "கிசான் அழைப்பு மையம்"}
 INSURANCE_WORD = {"en": "crop insurance", "hi": "फसल बीमा", "hne": "फसल बीमा", "mr": "पीक विमा",
                   "kn": "ಬೆಳೆ ವಿಮೆ", "te": "పంట బీమా", "ta": "பயிர் காப்பீடு"}
+
+
+def about_the_photo(text: str) -> bool:
+    """A follow-up to a photo is about that leaf unless it asks for a price, weather, water, a loss claim or a
+    helpline, or sounds like distress (that always goes to the safety net)."""
+    try:
+        from utils.distress import rule_distress
+        if rule_distress(text):
+            return False
+        from utils.voice_intent import rule_parse
+        return rule_parse(text).get("intent") not in NOT_PHOTO_INTENTS
+    except Exception:  # noqa: BLE001 - unsure: answer it as a normal question
+        return False
 
 
 def loss_photo_update(user: dict[str, Any], lang: str, *, now: Any = None, save: Callable[[str, int], None] | None = None,
@@ -432,6 +464,10 @@ def handle_message(
             msg = loss_photo_update(user, lang, hours_left=(user.get("claim_hours_left")),
                                     save=(lambda cid, n: save_loss_photo(data, cid, n)) if save_loss_photo else None)
             return reply(msg, kind="loss_photo")
+        asked = user.get("last_question") or {}
+        if not text and asked.get("text") and time.time() - float(asked.get("at") or 0) < PHOTO_PAIR_S:
+            text = str(asked["text"])  # the voice note just before this photo is its question
+        user["last_photo"] = {"raw": got[0], "at": time.time()}
         please_wait(lang)
         out = diagnose_photo(got[0], text, lang, user)
         if not out:
@@ -503,6 +539,15 @@ def handle_message(
     # 5. A question: the same voice pipeline as the app
     lang = reply_lang(text, spoken_hint)
     user["lang"] = lang
+    photo = user.get("last_photo") or {}
+    if photo.get("raw") and time.time() - float(photo.get("at") or 0) < PHOTO_PAIR_S and about_the_photo(text):
+        # WhatsApp cannot attach a voice note to a photo: this question is about the leaf just sent
+        please_wait(lang)
+        out_p = diagnose_photo(photo["raw"], text, lang, user)
+        if out_p:
+            body = (f"🎙️ _{text}_\n\n" if n_media else "") + out_p["reply"]
+            return reply(body, out_p.get("audio"), kind="photo_followup")
+    user["last_question"] = {"text": text, "at": time.time()}
     logger.info(f"WhatsApp: reply lang={lang} (heard={spoken_hint} script={script_lang(text)})")
     please_wait(lang)
     out = answer({"text": text, "lang": lang, "context": user.get("context") or {},

@@ -243,3 +243,67 @@ def test_website_reply_follows_the_language_spoken_or_asked_for():
     asked = reply_language({"text": "कन्नड़ में बताओ धान का भाव", "lang": "hi"})
     assert asked["lang"] == "kn" and not asked["_once_only"]
     assert reply_language({"text": "reply in Tamil", "lang": "hi"})["_once_only"]
+
+
+def _photo(sid, cap=""):
+    return form(sid=sid, NumMedia="1", MediaContentType0="image/jpeg", MediaUrl0="https://api.twilio.com/m/9", Body=cap)
+
+
+def _voice(sid):
+    return form(sid=sid, NumMedia="1", MediaContentType0="audio/ogg", MediaUrl0="https://api.twilio.com/m/8")
+
+
+def _dl(url):
+    return (b"\xff\xd8fake", "image/jpeg") if url.endswith("/9") else (b"OggS-fake", "audio/ogg")
+
+
+def test_voice_note_after_a_photo_is_about_that_photo():
+    box, mem, seen = Box(), wa.Memory(), []
+    diag = lambda raw, cap, lang, user: seen.append((raw, cap)) or {"reply": f"leaf: {cap}", "audio": None}  # noqa: E731
+    run(_photo("SMp"), box, mem, download=_dl, diagnose_photo=diag)
+    out = run(_voice("SMv"), box, mem, download=_dl, diagnose_photo=diag,
+              transcribe=lambda d, c, l: "इस पत्ते में क्या रोग है?")
+    assert out["kind"] == "photo_followup" and not box.asked
+    assert seen[-1] == (b"\xff\xd8fake", "इस पत्ते में क्या रोग है?")
+
+
+def test_photo_after_a_voice_note_uses_that_question():
+    box, mem, seen = Box(), wa.Memory(), []
+    diag = lambda raw, cap, lang, user: seen.append(cap) or {"reply": "leaf", "audio": None}  # noqa: E731
+    run(_voice("SMv2"), box, mem, download=_dl, transcribe=lambda d, c, l: "मेरे धान के पत्ते पीले हो गए")
+    out = run(_photo("SMp2"), box, mem, download=_dl, diagnose_photo=diag)
+    assert out["kind"] == "photo" and seen == ["मेरे धान के पत्ते पीले हो गए"]
+
+
+def test_price_question_after_a_photo_is_a_normal_question():
+    box, mem = Box(), wa.Memory()
+    run(_photo("SMp3"), box, mem, download=_dl)
+    out = run(_voice("SMv3"), box, mem, download=_dl, transcribe=lambda d, c, l: "रायपुर मंडी में धान का भाव क्या है?")
+    assert out["kind"] != "photo_followup" and box.asked
+
+
+def test_media_download_retries_when_not_ready(monkeypatch):
+    calls = []
+
+    class R:
+        def __init__(self, code, body):
+            self.status_code, self.content, self.headers = code, body, {"Content-Type": "image/jpeg"}
+
+    def fake_get(url, **kw):
+        calls.append(url)
+        return R(404, b"nf") if len(calls) == 1 else R(200, b"\xff\xd8ok")
+
+    import requests
+    monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(wa, "credentials", lambda: ("AC" + "0" * 32, "t"))
+    monkeypatch.setattr(wa, "MEDIA_RETRY_WAITS_S", (0, 0, 0))
+    assert wa.download_media("https://api.twilio.com/m/1") == (b"\xff\xd8ok", "image/jpeg") and len(calls) == 2
+
+
+def test_voice_note_long_after_a_photo_is_its_own_question(monkeypatch):
+    box, mem = Box(), wa.Memory()
+    run(_photo("SMp4"), box, mem, download=_dl)
+    later = wa.time.time() + wa.PHOTO_PAIR_S + 5
+    monkeypatch.setattr(wa.time, "time", lambda: later)
+    out = run(_voice("SMv4"), box, mem, download=_dl, transcribe=lambda d, c, l: "इस पत्ते में क्या रोग है?")
+    assert out["kind"] != "photo_followup" and box.asked
