@@ -313,7 +313,7 @@ def test_weather_and_water_routed(outputs, domain):
     body = ask(client, "कल बारिश होगी क्या", context={"crop": "rice"}, **RAIPUR)
     assert body["intent"] == "weather" and body["card"]["type"] == "weather" and body["goto"] == "weather"
     assert domain.weather[-1] == ("rice", "Chhattisgarh", "Raipur", False)
-    assert body["reply"].startswith("चेतावनी") and "15" in body["reply"] and "70%" in body["reply"]
+    assert body["reply"].startswith("अगले 7 दिन") and "चेतावनी" in body["reply"] and "15" in body["reply"] and "70%" in body["reply"]
     body = ask(client, "when should I water my wheat", lang="en", **RAIPUR)
     assert body["intent"] == "water" and body["card"]["type"] == "weather"
     assert body["reply"].startswith("Wheat: Water tomorrow: about 32 mm")

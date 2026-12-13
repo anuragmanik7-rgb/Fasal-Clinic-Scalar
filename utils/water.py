@@ -141,8 +141,10 @@ def irrigation_plan(crop: str | None, days: list[dict], soil: str | None = None,
             first_skip = first_skip or rain_day["date"]
             plan.append(_plan_entry(d["date"], "skip_rain", 0, "water_rain_soon"))
             continue
-        amount = int(round(deficit))
-        deficit = 0.0
+        # One watering refills at most the readily available water (45 mm on loam): a dry December soil's
+        # whole shortfall in one go would waterlog the field; the next watering simply comes sooner
+        amount = int(round(min(deficit, raw)))
+        deficit = max(0.0, deficit - amount)
         plan.append(_plan_entry(d["date"], "irrigate", amount, "water_dry"))
         if first_irrigation is None:
             first_irrigation = {"date": d["date"], "amount_mm": amount, "litres_per_acre": amount * LITRES_PER_MM_ACRE}

@@ -232,9 +232,10 @@ def test_irrigation_irrigates_when_deficit_exceeds_raw():
     out = water.irrigation_plan("tomato", days)
     actions = [p["action"] for p in out["plan"]]
     assert actions == ["none", "none", "none", "irrigate", "none", "none", "none"] and len(out["plan"]) == 7
-    assert out["next"] == {"date": "2026-10-30", "amount_mm": 50, "litres_per_acre": 50 * 4047}
-    assert out["plan"][3] == {"date": "2026-10-30", "action": "irrigate", "amount_mm": 50, "reason_key": "water_dry"}
-    assert out["summary"] == {"key": "irrigate_on", "vars": {"day": "2026-10-30", "mm": "50", "litres": "202350"}}
+    # one watering refills at most RAW (45 mm on loam); the 5 mm left comes back at the next watering
+    assert out["next"] == {"date": "2026-10-30", "amount_mm": 45, "litres_per_acre": 45 * 4047}
+    assert out["plan"][3] == {"date": "2026-10-30", "action": "irrigate", "amount_mm": 45, "reason_key": "water_dry"}
+    assert out["summary"] == {"key": "irrigate_on", "vars": {"day": "2026-10-30", "mm": "45", "litres": "182115"}}
     assert (out["soil"], out["stage"], out["paddy"]) == ("loam", "mid", False)
 
 

@@ -16,7 +16,7 @@ INDIAN_LOCATIONS: dict[str, list[str]] = {
     "Andhra Pradesh": ["Vijayawada", "Guntur", "Visakhapatnam", "Tirupati", "Kurnool", "Nellore"],
     "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Thanjavur"],
     "Telangana": ["Hyderabad", "Warangal", "Nizamabad", "Karimnagar", "Khammam"],
-    "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik", "Aurangabad", "Kolhapur"],
+    "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Nashik", "Aurangabad", "Kolhapur", "Ahmednagar"],
     "Gujarat": ["Ahmedabad", "Surat", "Vadodara", "Rajkot", "Bhavnagar"],
     "Punjab": ["Ludhiana", "Amritsar", "Jalandhar", "Patiala", "Bathinda"],
     "Rajasthan": ["Jaipur", "Jodhpur", "Udaipur", "Kota", "Bikaner"],
@@ -50,6 +50,7 @@ DISTRICT_COORDS: dict[str, tuple[float, float]] = {
     # Maharashtra
     "Mumbai": (19.08, 72.88), "Pune": (18.52, 73.86), "Nagpur": (21.15, 79.09),
     "Nashik": (20.00, 73.79), "Aurangabad": (19.88, 75.34), "Kolhapur": (16.70, 74.24),
+    "Ahmednagar": (19.09, 74.74),
     # Gujarat
     "Ahmedabad": (23.02, 72.57), "Surat": (21.17, 72.83), "Vadodara": (22.31, 73.18),
     "Rajkot": (22.30, 70.80), "Bhavnagar": (21.76, 72.15),

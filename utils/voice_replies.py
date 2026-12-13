@@ -517,13 +517,12 @@ def weather_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]
         top = alerts[0]
         threat = app_text(f"threat_{top.get('threat')}", lang) or str(top.get("threat") or "").replace("_", " ")
         action = keyed_text(top.get("action"), lang)
-        parts += [phrase("alert", lang, threat=threat, date=spoken_date(top.get("from"), lang)),
-                  _end(action, lang) if action else None]
+        parts += [phrase("alert", lang, threat=threat, date=spoken_date(top.get("from"), lang))]
         facts["top_alert"] = {"threat": threat, "level": top.get("level"), "from": spoken_date(top.get("from"), lang),
                               "action": action}
     rain, rain_facts = _rain_parts(d, lang)
     facts.update(rain_facts)
-    return join_words(parts + rain) or phrase("weather_unavailable", lang), facts
+    return join_words(rain + parts) or phrase("weather_unavailable", lang), facts
 
 
 def water_draft(slots: dict, data: dict | None, lang: str) -> tuple[str, dict]:
